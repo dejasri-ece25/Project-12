@@ -1,0 +1,2545 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AttendX AI — Smart Attendance Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── TOKENS ─── */
+:root {
+  --accent: #6C63FF;
+  --accent2: #00D4FF;
+  --accent3: #FF6B6B;
+  --accent4: #00E676;
+  --grad: linear-gradient(135deg, #6C63FF 0%, #00D4FF 100%);
+  --grad2: linear-gradient(135deg, #FF6B6B 0%, #FFB347 100%);
+  --grad3: linear-gradient(135deg, #00E676 0%, #00BCD4 100%);
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', sans-serif;
+}
+[data-theme="dark"] {
+  --bg: #0A0A0F;
+  --bg2: #111118;
+  --bg3: #1A1A24;
+  --surface: rgba(255,255,255,0.04);
+  --surface2: rgba(255,255,255,0.08);
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #F0F0FF;
+  --text2: rgba(240,240,255,0.6);
+  --text3: rgba(240,240,255,0.35);
+  --shadow: 0 20px 60px rgba(0,0,0,0.5);
+  --glow: 0 0 40px rgba(108,99,255,0.25);
+}
+[data-theme="light"] {
+  --bg: #F0F0FA;
+  --bg2: #E8E8F5;
+  --bg3: #FFFFFF;
+  --surface: rgba(255,255,255,0.7);
+  --surface2: rgba(255,255,255,0.9);
+  --border: rgba(108,99,255,0.12);
+  --border2: rgba(108,99,255,0.22);
+  --text: #0A0A1A;
+  --text2: rgba(10,10,26,0.6);
+  --text3: rgba(10,10,26,0.35);
+  --shadow: 0 20px 60px rgba(108,99,255,0.1);
+  --glow: 0 0 40px rgba(108,99,255,0.15);
+}
+
+/* ─── RESET ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.4s ease, color 0.4s ease;
+}
+button { font-family: var(--sans); cursor: pointer; border: none; outline: none; }
+input, select, textarea { font-family: var(--sans); outline: none; }
+a { text-decoration: none; color: inherit; }
+
+/* ─── ANIMATED BG ─── */
+.bg-canvas {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  overflow: hidden;
+}
+.orb {
+  position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.18;
+  animation: orbFloat 12s ease-in-out infinite;
+}
+.orb1 { width: 600px; height: 600px; background: #6C63FF; top: -200px; left: -200px; animation-delay: 0s; }
+.orb2 { width: 500px; height: 500px; background: #00D4FF; top: 30%; right: -150px; animation-delay: -4s; }
+.orb3 { width: 400px; height: 400px; background: #FF6B6B; bottom: -100px; left: 30%; animation-delay: -8s; }
+@keyframes orbFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-40px) scale(1.05); }
+}
+
+/* ─── MAIN LAYOUT ─── */
+.app { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: 260px; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 100;
+  background: rgba(10,10,20,0.85);
+  backdrop-filter: blur(24px);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  transition: width 0.3s ease, transform 0.3s ease;
+  padding: 0 0 24px;
+}
+[data-theme="light"] .sidebar {
+  background: rgba(240,240,250,0.85);
+}
+.sidebar.collapsed { width: 72px; }
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+.logo-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--grad); display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(108,99,255,0.4);
+}
+.logo-text { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden;
+  background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.logo-sub { font-size: 10px; color: var(--text3); font-weight: 500; letter-spacing: 0.05em; white-space: nowrap; }
+.sidebar-section-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: var(--text3);
+  text-transform: uppercase; padding: 16px 20px 6px;
+  white-space: nowrap; overflow: hidden;
+}
+.sidebar.collapsed .sidebar-section-label { opacity: 0; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 20px; margin: 2px 8px; border-radius: 10px;
+  cursor: pointer; transition: all 0.2s ease;
+  position: relative; white-space: nowrap; overflow: hidden;
+}
+.nav-item:hover { background: var(--surface2); }
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(0,212,255,0.1));
+  border: 1px solid rgba(108,99,255,0.3);
+}
+.nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 20px; background: var(--grad); border-radius: 0 3px 3px 0;
+}
+.nav-icon { font-size: 18px; flex-shrink: 0; width: 20px; text-align: center; }
+.nav-label { font-size: 13.5px; font-weight: 500; color: var(--text2); }
+.nav-item.active .nav-label { color: var(--text); font-weight: 600; }
+.nav-badge {
+  margin-left: auto; background: var(--accent3); color: white;
+  font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 20px;
+}
+.sidebar-user {
+  margin-top: auto; padding: 16px 20px 0; border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+}
+.user-ava {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--grad);
+  display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+  flex-shrink: 0; color: white;
+}
+.user-name { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.user-role { font-size: 11px; color: var(--text3); white-space: nowrap; }
+
+/* ─── MAIN CONTENT ─── */
+.main { margin-left: 260px; flex: 1; min-height: 100vh; transition: margin-left 0.3s ease; }
+.main.expanded { margin-left: 72px; }
+
+/* ─── TOPBAR ─── */
+.topbar {
+  position: sticky; top: 0; z-index: 90;
+  background: rgba(10,10,20,0.8); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px; height: 64px;
+  display: flex; align-items: center; gap: 16px;
+}
+[data-theme="light"] .topbar { background: rgba(240,240,250,0.8); }
+.topbar-toggle {
+  width: 36px; height: 36px; border-radius: 8px; background: var(--surface);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer;
+  border: 1px solid var(--border); color: var(--text2);
+  transition: all 0.2s;
+}
+.topbar-toggle:hover { background: var(--surface2); }
+.topbar-search {
+  flex: 1; max-width: 400px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0 14px; height: 38px;
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  transition: border-color 0.2s;
+}
+.topbar-search:hover { border-color: var(--border2); }
+.topbar-search input {
+  background: none; border: none; color: var(--text); font-size: 13.5px;
+  flex: 1; width: 100%;
+}
+.topbar-search input::placeholder { color: var(--text3); }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.btn-icon {
+  width: 36px; height: 36px; border-radius: 8px; background: var(--surface);
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+  border: 1px solid var(--border); color: var(--text2); cursor: pointer;
+  transition: all 0.2s; position: relative;
+}
+.btn-icon:hover { background: var(--surface2); color: var(--text); }
+.notif-dot {
+  position: absolute; top: 7px; right: 7px; width: 7px; height: 7px;
+  background: var(--accent3); border-radius: 50%; border: 2px solid var(--bg);
+}
+.theme-toggle {
+  width: 60px; height: 30px; border-radius: 20px; background: var(--surface);
+  border: 1px solid var(--border); cursor: pointer; position: relative; transition: all 0.3s;
+  display: flex; align-items: center; padding: 0 4px;
+}
+.theme-knob {
+  width: 22px; height: 22px; border-radius: 50%; background: var(--grad);
+  transition: transform 0.3s ease; box-shadow: 0 2px 8px rgba(108,99,255,0.5);
+  display: flex; align-items: center; justify-content: center; font-size: 12px;
+}
+[data-theme="light"] .theme-knob { transform: translateX(30px); }
+.date-badge {
+  font-size: 12px; color: var(--text3); font-family: var(--mono);
+  background: var(--surface); padding: 6px 12px; border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+/* ─── PAGE CONTENT ─── */
+.page { padding: 28px 28px; display: none; animation: fadeIn 0.3s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.page-header { margin-bottom: 28px; }
+.page-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.page-sub { font-size: 14px; color: var(--text2); margin-top: 4px; }
+.breadcrumb { font-size: 12px; color: var(--text3); margin-bottom: 8px; font-family: var(--mono); }
+
+/* ─── GLASS CARDS ─── */
+.glass {
+  background: var(--surface);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  transition: all 0.3s ease;
+}
+.glass:hover { border-color: var(--border2); box-shadow: var(--glow); }
+.glass-dark {
+  background: rgba(0,0,0,0.3); backdrop-filter: blur(20px);
+  border: 1px solid var(--border); border-radius: 16px;
+}
+
+/* ─── STAT CARDS GRID ─── */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  padding: 20px; position: relative; overflow: hidden;
+  cursor: pointer;
+}
+.stat-card::before {
+  content: ''; position: absolute; inset: 0; border-radius: 16px;
+  opacity: 0; transition: opacity 0.3s;
+  background: var(--grad);
+}
+.stat-card:hover::before { opacity: 0.05; }
+.stat-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+  margin-bottom: 14px;
+}
+.stat-val { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin-bottom: 4px; }
+.stat-label { font-size: 12px; color: var(--text2); font-weight: 500; }
+.stat-change { font-size: 11px; margin-top: 8px; font-weight: 600; }
+.stat-change.up { color: var(--accent4); }
+.stat-change.down { color: var(--accent3); }
+.stat-bg-icon {
+  position: absolute; right: -10px; bottom: -10px;
+  font-size: 72px; opacity: 0.06; pointer-events: none;
+}
+
+/* ─── CHART CARDS ─── */
+.charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-card { padding: 20px; }
+.chart-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.chart-sub { font-size: 12px; color: var(--text3); margin-bottom: 20px; }
+
+/* ─── BARS ─── */
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; }
+.bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.bar {
+  width: 100%; border-radius: 6px 6px 0 0;
+  background: var(--grad); min-height: 4px;
+  position: relative; transition: height 1s cubic-bezier(0.34,1.56,0.64,1);
+  cursor: pointer;
+}
+.bar:hover { filter: brightness(1.2); }
+.bar.absent { background: var(--grad2); }
+.bar.late { background: linear-gradient(135deg,#FFD700,#FFA500); }
+.bar-label { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+
+/* ─── DONUT CHART ─── */
+.donut-wrap { display: flex; align-items: center; gap: 20px; }
+.donut-svg { flex-shrink: 0; }
+.donut-legend { display: flex; flex-direction: column; gap: 8px; }
+.legend-item { display: flex; align-items: center; gap: 8px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+.legend-text { font-size: 12px; color: var(--text2); }
+.legend-val { font-size: 13px; font-weight: 700; margin-left: auto; }
+
+/* ─── HEATMAP ─── */
+.heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.heat-cell {
+  width: 100%; aspect-ratio: 1; border-radius: 3px; cursor: pointer;
+  transition: transform 0.2s; position: relative;
+}
+.heat-cell:hover { transform: scale(1.3); z-index: 10; }
+.heat-0 { background: var(--surface2); }
+.heat-1 { background: rgba(108,99,255,0.2); }
+.heat-2 { background: rgba(108,99,255,0.45); }
+.heat-3 { background: rgba(108,99,255,0.7); }
+.heat-4 { background: rgba(108,99,255,1); }
+
+/* ─── PROGRESS BARS ─── */
+.progress-wrap { margin-bottom: 14px; }
+.progress-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.progress-label { font-size: 12px; color: var(--text2); font-weight: 500; }
+.progress-val { font-size: 12px; font-weight: 700; font-family: var(--mono); }
+.progress-bar { height: 6px; background: var(--surface2); border-radius: 10px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 10px; transition: width 1.5s cubic-bezier(0.34,1.56,0.64,1); }
+
+/* ─── BUTTONS ─── */
+.btn {
+  padding: 10px 20px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  transition: all 0.2s ease; border: none;
+}
+.btn-primary { background: var(--grad); color: white; box-shadow: 0 4px 16px rgba(108,99,255,0.35); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(108,99,255,0.45); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--surface); border-color: var(--accent); }
+.btn-danger { background: linear-gradient(135deg,#FF6B6B,#FF4757); color: white; }
+.btn-success { background: linear-gradient(135deg,#00E676,#00BCD4); color: #0A0A1A; }
+.btn-sm { padding: 6px 14px; font-size: 12px; border-radius: 8px; }
+.btn-xs { padding: 4px 10px; font-size: 11px; border-radius: 6px; }
+
+/* ─── TABLE ─── */
+.table-wrap { overflow-x: auto; border-radius: 16px; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3);
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+tbody td { padding: 13px 16px; font-size: 13.5px; border-bottom: 1px solid var(--border); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr { transition: background 0.15s; }
+tbody tr:hover { background: var(--surface); }
+
+/* ─── STATUS BADGES ─── */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.badge-green { background: rgba(0,230,118,0.12); color: #00E676; }
+.badge-red { background: rgba(255,107,107,0.12); color: #FF6B6B; }
+.badge-yellow { background: rgba(255,215,0,0.12); color: #FFD700; }
+.badge-blue { background: rgba(0,212,255,0.12); color: #00D4FF; }
+.badge-purple { background: rgba(108,99,255,0.15); color: var(--accent); }
+
+/* ─── AVATAR ─── */
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--grad); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: white; flex-shrink: 0; }
+
+/* ─── AI CHAT ─── */
+.ai-chat-wrap { display: flex; flex-direction: column; height: 500px; }
+.ai-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ai-msg { display: flex; gap: 10px; }
+.ai-msg.user { flex-direction: row-reverse; }
+.ai-bubble {
+  max-width: 75%; padding: 10px 14px; border-radius: 14px;
+  font-size: 13.5px; line-height: 1.5;
+}
+.ai-bubble.bot { background: var(--surface2); border-radius: 4px 14px 14px 14px; }
+.ai-bubble.user { background: var(--grad); color: white; border-radius: 14px 4px 14px 14px; }
+.ai-input-wrap { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+.ai-input {
+  flex: 1; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 13.5px;
+  transition: border-color 0.2s;
+}
+.ai-input:focus { border-color: var(--accent); }
+.ai-icon-wrap { width: 32px; height: 32px; border-radius: 8px; background: var(--grad); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; color: white; }
+
+/* ─── TABS ─── */
+.tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 12px; padding: 4px; width: fit-content; margin-bottom: 20px; }
+.tab { padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; color: var(--text2); }
+.tab.active { background: var(--grad); color: white; box-shadow: 0 2px 8px rgba(108,99,255,0.35); }
+
+/* ─── INPUT FIELDS ─── */
+.field-group { margin-bottom: 16px; }
+.field-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+.field-input {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px;
+  transition: all 0.2s;
+}
+.field-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+.field-select { appearance: none; cursor: pointer; }
+
+/* ─── FACE RECOGNITION ─── */
+.face-frame {
+  width: 200px; height: 200px; border-radius: 50%; border: 3px solid var(--accent);
+  margin: 0 auto; position: relative; overflow: hidden;
+  box-shadow: 0 0 40px rgba(108,99,255,0.5);
+}
+.face-scan {
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--accent2); box-shadow: 0 0 8px var(--accent2);
+  animation: scanLine 2s linear infinite;
+}
+@keyframes scanLine { 0% { top: 0; } 100% { top: 100%; } }
+.face-points {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 35% 38%, rgba(0,212,255,0.8) 2px, transparent 2px),
+              radial-gradient(circle at 65% 38%, rgba(0,212,255,0.8) 2px, transparent 2px),
+              radial-gradient(circle at 50% 55%, rgba(0,212,255,0.8) 1.5px, transparent 1.5px),
+              radial-gradient(circle at 40% 62%, rgba(0,212,255,0.8) 1.5px, transparent 1.5px),
+              radial-gradient(circle at 60% 62%, rgba(0,212,255,0.8) 1.5px, transparent 1.5px);
+}
+.finger-ridges {
+  position: absolute; inset: 14%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at center, rgba(0,212,255,0.55) 0px, rgba(0,212,255,0.55) 2px, transparent 3px, transparent 9px);
+  animation: facePulse 2s ease-in-out infinite;
+}
+
+/* ─── CALENDAR ─── */
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-day-header { text-align: center; font-size: 11px; color: var(--text3); font-weight: 600; padding: 4px; }
+.cal-day {
+  aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; position: relative;
+}
+.cal-day:hover { background: var(--surface2); }
+.cal-day.present { background: rgba(0,230,118,0.12); color: #00E676; }
+.cal-day.absent { background: rgba(255,107,107,0.12); color: #FF6B6B; }
+.cal-day.late { background: rgba(255,215,0,0.12); color: #FFD700; }
+.cal-day.today { background: var(--grad); color: white; font-weight: 700; }
+.cal-day.holiday { background: rgba(0,212,255,0.12); color: var(--accent2); }
+.cal-day.empty { opacity: 0; pointer-events: none; }
+
+/* ─── NOTIFICATION ITEM ─── */
+.notif-item { display: flex; gap: 12px; padding: 14px; border-radius: 12px; transition: background 0.15s; }
+.notif-item:hover { background: var(--surface); }
+.notif-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.notif-title { font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+.notif-desc { font-size: 12px; color: var(--text2); line-height: 1.4; }
+.notif-time { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 4px; }
+
+/* ─── QUICK ACTIONS ─── */
+.quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.quick-action {
+  padding: 16px; text-align: center; cursor: pointer; border-radius: 14px;
+  transition: all 0.3s ease;
+}
+.quick-action:hover { transform: translateY(-3px); box-shadow: var(--glow); }
+.qa-icon { font-size: 28px; margin-bottom: 8px; }
+.qa-label { font-size: 12px; font-weight: 600; color: var(--text2); }
+
+/* ─── AI INSIGHTS ─── */
+.ai-insight {
+  display: flex; gap: 12px; padding: 14px; border-radius: 12px;
+  background: linear-gradient(135deg,rgba(108,99,255,0.08),rgba(0,212,255,0.05));
+  border: 1px solid rgba(108,99,255,0.15); margin-bottom: 10px;
+}
+.ai-tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; background: rgba(108,99,255,0.2); color: var(--accent); letter-spacing: 0.05em; }
+
+/* ─── LOADING PULSE ─── */
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.pulse { animation: pulse 1.5s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 1s linear infinite; display: inline-block; }
+
+/* ─── RADIAL GAUGE ─── */
+.radial-gauge { position: relative; width: 120px; height: 120px; }
+.radial-gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.radial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.radial-val { font-size: 24px; font-weight: 800; }
+.radial-label { font-size: 10px; color: var(--text3); font-weight: 600; }
+
+/* ─── FLOATING ALERT ─── */
+.float-alert {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+  padding: 14px 20px; border-radius: 14px; min-width: 280px;
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(10,10,20,0.95); border: 1px solid var(--accent);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 16px rgba(108,99,255,0.3);
+  backdrop-filter: blur(16px); animation: slideUp 0.4s ease;
+  transform-origin: bottom right;
+}
+[data-theme="light"] .float-alert { background: rgba(255,255,255,0.95); }
+@keyframes slideUp { from { opacity:0; transform: translateY(20px) scale(0.95); } to { opacity:1; transform: translateY(0) scale(1); } }
+
+/* ─── PROFILE CARD ─── */
+.profile-card {
+  display: flex; align-items: center; gap: 16px; padding: 20px;
+  background: linear-gradient(135deg, rgba(108,99,255,0.1), rgba(0,212,255,0.05));
+  border: 1px solid rgba(108,99,255,0.2); border-radius: 16px; margin-bottom: 20px;
+}
+.profile-ava { width: 64px; height: 64px; border-radius: 50%; background: var(--grad); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; color: white; border: 3px solid rgba(255,255,255,0.15); flex-shrink: 0; }
+
+/* ─── LOGIN SCREEN ─── */
+.login-screen {
+  position: fixed; inset: 0; z-index: 20000;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg); padding: 20px;
+}
+.login-card {
+  width: 100%; max-width: 380px; padding: 36px 32px;
+  background: var(--surface); backdrop-filter: blur(24px);
+  border: 1px solid var(--border); border-radius: 20px;
+  box-shadow: var(--shadow); position: relative; z-index: 1;
+  animation: slideUp 0.4s ease;
+}
+.login-logo-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 26px; }
+.login-logo-icon {
+  width: 56px; height: 56px; border-radius: 16px; background: var(--grad);
+  display: flex; align-items: center; justify-content: center; font-size: 28px;
+  box-shadow: 0 8px 24px rgba(108,99,255,0.4);
+}
+.login-title { font-size: 20px; font-weight: 800; }
+.login-sub { font-size: 12.5px; color: var(--text3); }
+.login-field { margin-bottom: 16px; position: relative; }
+.login-field label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+.login-field input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 11px 14px; color: var(--text); font-size: 14px;
+  transition: all 0.2s;
+}
+.login-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+.login-error {
+  display: none; background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.3);
+  color: #FF6B6B; font-size: 12.5px; font-weight: 600; padding: 10px 12px;
+  border-radius: 10px; margin-bottom: 16px; text-align: center;
+}
+.login-error.show { display: block; animation: shakeX 0.4s ease; }
+@keyframes shakeX { 0%,100%{transform:translateX(0);} 20%{transform:translateX(-6px);} 40%{transform:translateX(6px);} 60%{transform:translateX(-4px);} 80%{transform:translateX(4px);} }
+.login-hint { text-align: center; font-size: 11.5px; color: var(--text3); margin-top: 18px; font-family: var(--mono); }
+#appShell { display: none; }
+
+/* ─── MODAL ─── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  width: 100%; max-width: 420px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 18px; padding: 24px; box-shadow: var(--shadow);
+  animation: slideUp 0.25s ease; position: relative;
+}
+.modal-title { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+.modal-sub { font-size: 12.5px; color: var(--text2); margin-bottom: 18px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+.modal-actions .btn { flex: 1; justify-content: center; }
+.modal-close { position: absolute; top: 16px; right: 16px; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); width: 260px !important; }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .main { margin-left: 0 !important; }
+  .charts-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .quick-actions { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .page { padding: 16px; }
+  .topbar { padding: 0 14px; }
+  .date-badge { display: none; }
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 10px; }
+
+/* ─── MISC ─── */
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 200px; }
+.mt-4 { margin-top: 16px; }
+.mb-4 { margin-bottom: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+@media (max-width: 700px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+.section-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+.text-grad { background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.gap-2 { gap: 8px; }
+.font-mono { font-family: var(--mono); }
+.text-sm { font-size: 12px; }
+.text-xs { font-size: 11px; }
+.fw-700 { font-weight: 700; }
+.opacity-50 { opacity: 0.5; }
+.mt-auto { margin-top: auto; }
+</style>
+</head>
+<body>
+
+<!-- ─── LOGIN SCREEN ─── -->
+<div class="login-screen" id="loginScreen">
+  <div class="bg-canvas">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+  <div class="login-card">
+    <div class="login-logo-wrap">
+      <div class="login-logo-icon">🎯</div>
+      <div class="login-title text-grad">AttendX AI</div>
+      <div class="login-sub">Sign in to your dashboard</div>
+    </div>
+    <div class="login-error" id="loginError">❌ Invalid username or password. Please try again.</div>
+    <div class="login-field">
+      <label>Username</label>
+      <input type="text" id="loginUsername" placeholder="Enter username" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('loginPassword').focus()">
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')handleLogin()">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="handleLogin()">🔐 Sign In</button>
+    <div class="login-hint">demo credentials · username: admin · password: 1234</div>
+  </div>
+</div>
+
+<div id="appShell">
+
+<!-- ANIMATED BACKGROUND -->
+<div class="bg-canvas">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- FLOATING ALERT -->
+<div class="float-alert" id="floatAlert">
+  <span style="font-size:20px">🤖</span>
+  <div>
+    <div style="font-size:13px;font-weight:700;">AI Alert</div>
+    <div style="font-size:12px;color:var(--text2)">3 students at <span style="color:#FF6B6B">critical attendance shortage</span></div>
+  </div>
+  <button class="btn btn-xs btn-primary" style="margin-left:auto;" onclick="document.getElementById('floatAlert').style.display='none'">View</button>
+</div>
+
+<!-- APP SHELL -->
+<div class="app">
+
+<!-- ─── SIDEBAR ─── -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🎯</div>
+    <div class="logo-text-wrap">
+      <div class="logo-text">AttendX</div>
+      <div class="logo-sub">AI PLATFORM</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section-label">Main</div>
+  <div class="nav-item active" onclick="navigate('dashboard')">
+    <span class="nav-icon">🏠</span><span class="nav-label">Dashboard</span>
+  </div>
+  <div class="nav-item" onclick="navigate('attendance')">
+    <span class="nav-icon">📋</span><span class="nav-label">Attendance</span>
+    <span class="nav-badge">Live</span>
+  </div>
+  <div class="nav-item" onclick="navigate('students')">
+    <span class="nav-icon">👥</span><span class="nav-label">Students</span>
+  </div>
+  <div class="nav-item" onclick="navigate('faculty')">
+    <span class="nav-icon">👨‍🏫</span><span class="nav-label">Faculty</span>
+  </div>
+
+  <div class="sidebar-section-label">Attendance</div>
+  <div class="nav-item" onclick="navigate('qrcode')">
+    <span class="nav-icon">📱</span><span class="nav-label">QR Code</span>
+  </div>
+  <div class="nav-item" onclick="navigate('facerecog')">
+    <span class="nav-icon">🤳</span><span class="nav-label">Face Recognition</span>
+  </div>
+  <div class="nav-item" onclick="navigate('fingerprint')">
+    <span class="nav-icon">👆</span><span class="nav-label">Fingerprint</span>
+  </div>
+  <div class="nav-item" onclick="navigate('calendar')">
+    <span class="nav-icon">📅</span><span class="nav-label">Calendar View</span>
+  </div>
+  <div class="nav-item" onclick="navigate('reports')">
+    <span class="nav-icon">📊</span><span class="nav-label">Reports</span>
+  </div>
+
+  <div class="sidebar-section-label">AI Tools</div>
+  <div class="nav-item" onclick="navigate('ai')">
+    <span class="nav-icon">🤖</span><span class="nav-label">AI Assistant</span>
+    <span class="nav-badge" style="background:var(--grad);">New</span>
+  </div>
+  <div class="nav-item" onclick="navigate('analytics')">
+    <span class="nav-icon">📈</span><span class="nav-label">Analytics</span>
+  </div>
+  <div class="nav-item" onclick="navigate('notifications')">
+    <span class="nav-icon">🔔</span><span class="nav-label">Notifications</span>
+    <span class="nav-badge">5</span>
+  </div>
+
+  <div class="sidebar-section-label">Admin</div>
+  <div class="nav-item" onclick="navigate('admin')">
+    <span class="nav-icon">⚙️</span><span class="nav-label">Admin Panel</span>
+  </div>
+  <div class="nav-item" onclick="navigate('settings')">
+    <span class="nav-icon">🔧</span><span class="nav-label">Settings</span>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-ava">SA</div>
+    <div>
+      <div class="user-name">Dr. Sarah Chen</div>
+      <div class="user-role">Super Admin</div>
+    </div>
+    <span style="margin-left:auto;font-size:14px;color:var(--text3);cursor:pointer" onclick="handleLogout()" title="Log out">⏻</span>
+  </div>
+</nav>
+
+<!-- ─── MAIN ─── -->
+<div class="main" id="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <button class="topbar-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="topbar-search">
+      <span style="color:var(--text3)">🔍</span>
+      <input type="text" placeholder="Search students, classes, reports…" id="searchInput" oninput="handleSearch(this.value)">
+    </div>
+    <div id="searchResults" style="display:none;position:absolute;top:64px;left:80px;width:340px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;z-index:99;overflow:hidden;box-shadow:var(--shadow)"></div>
+    <div class="topbar-actions">
+      <div class="date-badge" id="liveDate"></div>
+      <div class="btn-icon" onclick="navigate('notifications')" title="Notifications">
+        🔔 <div class="notif-dot"></div>
+      </div>
+      <div class="btn-icon" title="AI Chat" onclick="navigate('ai')">🤖</div>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+        <div class="theme-knob" id="themeKnob">☀️</div>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════
+       PAGE: DASHBOARD
+  ══════════════════════════════════════ -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / DASHBOARD</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="page-title">Good morning, Dr. Chen 👋</div>
+          <div class="page-sub">Here's what's happening across your institution today</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="navigate('attendance')">➕ Mark Attendance</button>
+          <button class="btn btn-primary btn-sm">⬇️ Download Report</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="quick-actions">
+      <div class="glass quick-action" onclick="navigate('attendance')">
+        <div class="qa-icon">📋</div><div class="qa-label">Mark Attendance</div>
+      </div>
+      <div class="glass quick-action" onclick="navigate('qrcode')">
+        <div class="qa-icon">📱</div><div class="qa-label">QR Attendance</div>
+      </div>
+      <div class="glass quick-action" onclick="navigate('facerecog')">
+        <div class="qa-icon">🤳</div><div class="qa-label">Face Recognition</div>
+      </div>
+      <div class="glass quick-action" onclick="navigate('reports')">
+        <div class="qa-icon">📊</div><div class="qa-label">View Reports</div>
+      </div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stats-grid">
+      <div class="glass stat-card" style="position:relative">
+        <button class="btn-icon" style="position:absolute;top:12px;right:12px;width:26px;height:26px;font-size:12px;z-index:2" onclick="editDashboardCounter('students','Total Students','counterStudents',event)" title="Edit total students count">✏️</button>
+        <div class="stat-icon" style="background:rgba(108,99,255,0.15)">👥</div>
+        <div class="stat-val text-grad" id="counterStudents">0</div>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-change up" id="totalStudentsChange">↑ +23 this semester</div>
+        <div class="stat-bg-icon">👥</div>
+      </div>
+      <div class="glass stat-card" style="position:relative">
+        <button class="btn-icon" style="position:absolute;top:12px;right:12px;width:26px;height:26px;font-size:12px;z-index:2" onclick="editDashboardCounter('present','Present Today','counterPresent',event)" title="Edit present count">✏️</button>
+        <div class="stat-icon" style="background:rgba(0,230,118,0.15)">✅</div>
+        <div class="stat-val" style="color:#00E676" id="counterPresent">0</div>
+        <div class="stat-label">Present Today</div>
+        <div class="stat-change up">↑ 94.2% attendance</div>
+        <div class="stat-bg-icon">✅</div>
+      </div>
+      <div class="glass stat-card" style="position:relative">
+        <button class="btn-icon" style="position:absolute;top:12px;right:12px;width:26px;height:26px;font-size:12px;z-index:2" onclick="editDashboardCounter('absent','Absent Today','counterAbsent',event)" title="Edit absent count">✏️</button>
+        <div class="stat-icon" style="background:rgba(255,107,107,0.15)">❌</div>
+        <div class="stat-val" style="color:#FF6B6B" id="counterAbsent">0</div>
+        <div class="stat-label">Absent Today</div>
+        <div class="stat-change down">↑ +3 vs yesterday</div>
+        <div class="stat-bg-icon">❌</div>
+      </div>
+      <div class="glass stat-card" style="position:relative">
+        <button class="btn-icon" style="position:absolute;top:12px;right:12px;width:26px;height:26px;font-size:12px;z-index:2" onclick="editDashboardCounter('late','Late Arrivals','counterLate',event)" title="Edit late count">✏️</button>
+        <div class="stat-icon" style="background:rgba(255,215,0,0.15)">⏰</div>
+        <div class="stat-val" style="color:#FFD700" id="counterLate">0</div>
+        <div class="stat-label">Late Arrivals</div>
+        <div class="stat-change up">↓ -2 vs yesterday</div>
+        <div class="stat-bg-icon">⏰</div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-icon" style="background:rgba(0,212,255,0.15)">📚</div>
+        <div class="stat-val" style="color:#00D4FF">12</div>
+        <div class="stat-label">Classes Today</div>
+        <div class="stat-change up">3 completed</div>
+        <div class="stat-bg-icon">📚</div>
+      </div>
+      <div class="glass stat-card">
+        <div class="stat-icon" style="background:rgba(108,99,255,0.15)">🏆</div>
+        <div class="stat-val text-grad">94.2%</div>
+        <div class="stat-label">Avg Attendance</div>
+        <div class="stat-change up">↑ +1.2% this month</div>
+        <div class="stat-bg-icon">🏆</div>
+      </div>
+    </div>
+    <div class="text-xs" style="color:var(--text3);margin-top:-14px;margin-bottom:20px">✏️ = editable — click any icon above to manually set that count</div>
+
+    <!-- RECENTLY ADDED STUDENTS -->
+    <div class="glass" style="padding:24px;margin-top:24px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+        <div style="font-size:14px;font-weight:700">🆕 Recently Added Students</div>
+      </div>
+      <div class="text-xs" style="color:var(--text3);margin-bottom:14px">Newly added or registered students — mark their attendance right here</div>
+      <div id="recentStudentsList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="charts-grid">
+      <div class="glass chart-card">
+        <div class="chart-title">Weekly Attendance Trend</div>
+        <div class="chart-sub">Present vs Absent vs Late — Last 7 days</div>
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+          <span class="badge badge-purple">■ Present</span>
+          <span class="badge badge-red">■ Absent</span>
+          <span class="badge badge-yellow">■ Late</span>
+        </div>
+        <div class="bar-chart" id="barChart"></div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <span class="bar-label" style="flex:1;text-align:center">Mon</span>
+          <span class="bar-label" style="flex:1;text-align:center">Tue</span>
+          <span class="bar-label" style="flex:1;text-align:center">Wed</span>
+          <span class="bar-label" style="flex:1;text-align:center">Thu</span>
+          <span class="bar-label" style="flex:1;text-align:center">Fri</span>
+          <span class="bar-label" style="flex:1;text-align:center">Sat</span>
+          <span class="bar-label" style="flex:1;text-align:center">Sun</span>
+        </div>
+      </div>
+      <div class="glass chart-card">
+        <div class="chart-title">Today's Breakdown</div>
+        <div class="chart-sub">Real-time attendance status</div>
+        <div class="donut-wrap" style="margin-top:8px;">
+          <svg class="donut-svg" width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="40" fill="none" stroke="var(--surface2)" stroke-width="14"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="url(#dg1)" stroke-width="14"
+              stroke-dasharray="213 251" stroke-dashoffset="0" stroke-linecap="round" id="donut1"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#FF6B6B" stroke-width="14"
+              stroke-dasharray="25 251" stroke-dashoffset="-213" stroke-linecap="round"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#FFD700" stroke-width="14"
+              stroke-dasharray="13 251" stroke-dashoffset="-238" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="dg1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6C63FF"/>
+                <stop offset="100%" stop-color="#00D4FF"/>
+              </linearGradient>
+            </defs>
+            <text x="55" y="51" text-anchor="middle" font-size="14" font-weight="800" fill="var(--text)">94%</text>
+            <text x="55" y="64" text-anchor="middle" font-size="8" fill="var(--text3)">present</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--accent)"></div>
+              <span class="legend-text">Present</span>
+              <span class="legend-val">1,412</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#FF6B6B"></div>
+              <span class="legend-text">Absent</span>
+              <span class="legend-val">63</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#FFD700"></div>
+              <span class="legend-text">Late</span>
+              <span class="legend-val">28</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HEATMAP + INSIGHTS ROW -->
+    <div class="grid-2">
+      <div class="glass chart-card">
+        <div class="chart-title">Monthly Heatmap</div>
+        <div class="chart-sub">Attendance intensity — June 2026</div>
+        <div style="display:flex;gap:4px;margin-bottom:6px;">
+          <span class="bar-label">Sun</span><span class="bar-label" style="flex:1">Mon</span>
+          <span class="bar-label" style="flex:1">Tue</span><span class="bar-label" style="flex:1">Wed</span>
+          <span class="bar-label" style="flex:1">Thu</span><span class="bar-label" style="flex:1">Fri</span>
+          <span class="bar-label">Sat</span>
+        </div>
+        <div class="heatmap-grid" id="heatmap"></div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:10px;">
+          <span class="text-xs" style="color:var(--text3)">Low</span>
+          <div style="width:12px;height:12px;border-radius:2px" class="heat-0"></div>
+          <div style="width:12px;height:12px;border-radius:2px" class="heat-1"></div>
+          <div style="width:12px;height:12px;border-radius:2px" class="heat-2"></div>
+          <div style="width:12px;height:12px;border-radius:2px" class="heat-3"></div>
+          <div style="width:12px;height:12px;border-radius:2px" class="heat-4"></div>
+          <span class="text-xs" style="color:var(--text3)">High</span>
+        </div>
+      </div>
+      <div class="glass chart-card">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span>🤖</span><div class="chart-title">AI Insights</div>
+          <span class="badge badge-purple" style="margin-left:auto">Live</span>
+        </div>
+        <div class="chart-sub">Powered by AttendX Intelligence</div>
+        <div class="ai-insight">
+          <span style="font-size:20px">⚠️</span>
+          <div>
+            <div class="ai-tag">ALERT</div>
+            <div style="font-size:13px;margin-top:4px;">Student <strong>Ravi Kumar (CS-301)</strong> at <span style="color:#FF6B6B">62% attendance</span> — below threshold. Parent notification sent.</div>
+          </div>
+        </div>
+        <div class="ai-insight">
+          <span style="font-size:20px">📈</span>
+          <div>
+            <div class="ai-tag" style="background:rgba(0,230,118,0.1);color:#00E676">TREND</div>
+            <div style="font-size:13px;margin-top:4px;">Attendance 8% higher on Tuesdays. AI predicts <strong>+3.2%</strong> improvement next week.</div>
+          </div>
+        </div>
+        <div class="ai-insight">
+          <span style="font-size:20px">🔍</span>
+          <div>
+            <div class="ai-tag" style="background:rgba(255,107,107,0.1);color:#FF6B6B">ANOMALY</div>
+            <div style="font-size:13px;margin-top:4px;">Unusual absence spike in <strong>Dept. B3</strong> on Mondays. Possible scheduling conflict detected.</div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm mt-4" onclick="navigate('ai')">Open AI Chat →</button>
+      </div>
+    </div>
+
+    <!-- DEPARTMENT PROGRESS -->
+    <div class="glass chart-card mt-4">
+      <div class="chart-title" style="margin-bottom:4px">Department-wise Attendance</div>
+      <div class="chart-sub">This month's performance across all departments</div>
+      <div class="grid-3" style="margin-top:16px">
+        <div>
+          <div class="progress-wrap"><div class="progress-header"><span class="progress-label">Computer Science</span><span class="progress-val" style="color:#6C63FF">96.4%</span></div><div class="progress-bar"><div class="progress-fill" style="width:96%;background:var(--grad)"></div></div></div>
+          <div class="progress-wrap"><div class="progress-header"><span class="progress-label">Electronics</span><span class="progress-val" style="color:#00D4FF">91.2%</span></div><div class="progress-bar"><div class="progress-fill" style="width:91%;background:var(--grad)"></div></div></div>
+          <div class="progress-wrap"><div class="progress-header"><span class="progress-label">Mechanical</span><span class="progress-val" style="color:#FFD700">88.7%</span></div><div class="progress-bar"><div class="progress-fill" style="width:88%;background:linear-gradient(135deg,#FFD700,#FFA500)"></div></div></div>
+        </div>
+        <div>
+          <div class="progress-wrap"><div class="progress-header"><span class="progress-label">Civil</span><span class="progress-val" style="color:#00E676">93.8%</span></div><div class="progress-bar"><div class="progress-fill" style="width:93%;background:var(--grad3)"></div></div></div>
+          <div class="progress-wrap"><div class="progress-header"><span class="progress-label">Mathematics</span><span class="progress-val" style="color:#FF6B6B">79.5%</span></div><div class="progress-bar"><div class="progress-fill" style="width:79%;background:var(--grad2)"></div></div></div>
+          <div class="progress-wrap"><div class="progress-header"><span class="progress-label">Physics</span><span class="progress-val" style="color:#6C63FF">85.1%</span></div><div class="progress-bar"><div class="progress-fill" style="width:85%;background:var(--grad)"></div></div></div>
+        </div>
+        <div>
+          <div class="progress-wrap"><div class="progress-header"><span class="progress-label">Chemistry</span><span class="progress-val" style="color:#00D4FF">90.3%</span></div><div class="progress-bar"><div class="progress-fill" style="width:90%;background:var(--grad)"></div></div></div>
+          <div class="progress-wrap"><div class="progress-header"><span class="progress-label">BBA</span><span class="progress-val" style="color:#00E676">95.1%</span></div><div class="progress-bar"><div class="progress-fill" style="width:95%;background:var(--grad3)"></div></div></div>
+          <div class="progress-wrap"><div class="progress-header"><span class="progress-label">MBA</span><span class="progress-val" style="color:#6C63FF">97.6%</span></div><div class="progress-bar"><div class="progress-fill" style="width:97%;background:var(--grad)"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: ATTENDANCE
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-attendance">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / ATTENDANCE / MARK</div>
+      <div class="page-title">Mark Attendance</div>
+      <div class="page-sub">Record attendance for today's sessions</div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" onclick="setTab(this,'attTabs','att-manual')">📋 Manual</div>
+      <div class="tab" onclick="setTab(this,'attTabs','att-bulk')">📤 Bulk Upload</div>
+      <div class="tab" onclick="setTab(this,'attTabs','att-history')">📜 History</div>
+    </div>
+    <div id="att-manual" class="att-tab-content">
+      <div class="grid-2 mb-4">
+        <div class="glass" style="padding:16px">
+          <div class="field-group"><div class="field-label">Department</div>
+            <select class="field-input field-select"><option>Computer Science</option><option>Electronics</option><option>Mechanical</option><option>Civil</option></select></div>
+          <div class="field-group"><div class="field-label">Subject</div>
+            <select class="field-input field-select"><option>Data Structures</option><option>Algorithms</option><option>OS</option><option>DBMS</option></select></div>
+          <div class="field-group"><div class="field-label">Date</div>
+            <input type="date" class="field-input" value="2026-06-30"></div>
+          <button class="btn btn-primary" style="width:100%" onclick="loadStudentList()">Load Students →</button>
+        </div>
+        <div class="glass" style="padding:16px;display:flex;flex-direction:column;gap:10px;">
+          <div class="section-label">Quick Stats</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <div style="flex:1;text-align:center;padding:12px;background:rgba(0,230,118,0.08);border-radius:10px;border:1px solid rgba(0,230,118,0.15)">
+              <div style="font-size:24px;font-weight:800;color:#00E676" id="qPresent">0</div>
+              <div class="text-xs" style="color:var(--text2)">Present</div>
+            </div>
+            <div style="flex:1;text-align:center;padding:12px;background:rgba(255,107,107,0.08);border-radius:10px;border:1px solid rgba(255,107,107,0.15)">
+              <div style="font-size:24px;font-weight:800;color:#FF6B6B" id="qAbsent">0</div>
+              <div class="text-xs" style="color:var(--text2)">Absent</div>
+            </div>
+            <div style="flex:1;text-align:center;padding:12px;background:rgba(255,215,0,0.08);border-radius:10px;border:1px solid rgba(255,215,0,0.15)">
+              <div style="font-size:24px;font-weight:800;color:#FFD700" id="qLate">0</div>
+              <div class="text-xs" style="color:var(--text2)">Late</div>
+            </div>
+          </div>
+          <button class="btn btn-success" style="margin-top:auto" onclick="markAllPresent()">✅ Mark All Present</button>
+          <button class="btn btn-secondary" onclick="submitAttendance()">💾 Save Attendance</button>
+        </div>
+      </div>
+      <div class="glass table-wrap" id="studentListWrap">
+        <table>
+          <thead><tr><th>#</th><th>Student Name</th><th>Roll No</th><th>Status</th><th>Time</th><th>Notes</th></tr></thead>
+          <tbody id="studentTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="att-bulk" class="att-tab-content" style="display:none">
+      <div class="glass" style="padding:32px;text-align:center">
+        <div style="font-size:48px;margin-bottom:16px">📤</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:8px">Bulk Attendance Upload</div>
+        <div style="color:var(--text2);margin-bottom:24px">Upload Excel/CSV file with student roll numbers and attendance status</div>
+        <div style="border:2px dashed var(--border2);border-radius:14px;padding:40px;margin-bottom:20px;cursor:pointer;transition:all 0.2s"
+          ondragover="this.style.borderColor='var(--accent)'" ondragleave="this.style.borderColor='var(--border2)'"
+          onclick="showToast('File picker opened')">
+          <div style="font-size:32px;margin-bottom:8px">📁</div>
+          <div style="font-size:14px;font-weight:600">Drop file here or click to browse</div>
+          <div class="text-sm" style="color:var(--text3);margin-top:4px">.xlsx, .csv, .xls supported</div>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-secondary">⬇️ Download Template</button>
+          <button class="btn btn-primary" onclick="showToast('File processing…')">🚀 Process File</button>
+        </div>
+      </div>
+    </div>
+    <div id="att-history" class="att-tab-content" style="display:none">
+      <div class="glass table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Subject</th><th>Faculty</th><th>Present</th><th>Absent</th><th>%</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td class="font-mono text-sm">Jun 30, 2026</td><td>Data Structures</td><td>Dr. Smith</td><td><span class="badge badge-green">45</span></td><td><span class="badge badge-red">3</span></td><td><span style="color:#00E676;font-weight:700">93.7%</span></td><td><button class="btn btn-xs btn-secondary">View</button></td></tr>
+            <tr><td class="font-mono text-sm">Jun 29, 2026</td><td>Algorithms</td><td>Prof. Roy</td><td><span class="badge badge-green">42</span></td><td><span class="badge badge-red">6</span></td><td><span style="color:#FFD700;font-weight:700">87.5%</span></td><td><button class="btn btn-xs btn-secondary">View</button></td></tr>
+            <tr><td class="font-mono text-sm">Jun 28, 2026</td><td>DBMS</td><td>Dr. Patel</td><td><span class="badge badge-green">47</span></td><td><span class="badge badge-red">1</span></td><td><span style="color:#00E676;font-weight:700">97.9%</span></td><td><button class="btn btn-xs btn-secondary">View</button></td></tr>
+            <tr><td class="font-mono text-sm">Jun 27, 2026</td><td>OS</td><td>Dr. Chen</td><td><span class="badge badge-green">40</span></td><td><span class="badge badge-red">8</span></td><td><span style="color:#FF6B6B;font-weight:700">83.3%</span></td><td><button class="btn btn-xs btn-secondary">View</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: STUDENTS
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-students">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / STUDENTS</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div><div class="page-title">Student Management</div><div class="page-sub" id="studentCountLabel">1,503 students enrolled</div></div>
+        <button class="btn btn-primary" onclick="openStudentModal('add')">➕ Add Student</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+      <input class="field-input" id="studentSearchInput" style="max-width:260px;height:38px" placeholder="🔍 Search students…" oninput="renderStudentsTable()">
+      <select class="field-input field-select" id="studentDeptFilter" style="max-width:160px;height:38px" onchange="renderStudentsTable()"><option>All Departments</option><option>CS</option><option>ECE</option><option>ME</option></select>
+      <select class="field-input field-select" id="studentYearFilter" style="max-width:120px;height:38px" onchange="renderStudentsTable()"><option>All Years</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option></select>
+    </div>
+    <div class="glass table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Roll No</th><th>Dept</th><th>Year</th><th>Attendance</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="studentsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: QR CODE
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-qrcode">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / ATTENDANCE / QR CODE</div>
+      <div class="page-title">QR Code Attendance</div>
+      <div class="page-sub">Generate and scan QR codes for quick attendance marking</div>
+    </div>
+    <div class="grid-2">
+      <div class="glass" style="padding:28px;text-align:center">
+        <div style="font-size:14px;font-weight:700;margin-bottom:20px">Session QR Code</div>
+        <div style="display:inline-block;padding:20px;background:white;border-radius:16px;margin-bottom:20px">
+          <div id="qrDisplay" style="display:grid;grid-template-columns:repeat(13,1fr);gap:3px;width:195px"></div>
+        </div>
+        <div style="font-family:var(--mono);font-size:13px;color:var(--text2);background:var(--surface);padding:8px 16px;border-radius:8px;margin-bottom:16px">
+          SESSION: CS-301-DS-20260630-A7X2
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="generateNewQR()">🔄 Refresh QR</button>
+          <button class="btn btn-secondary" onclick="showToast('QR downloaded!')">⬇️ Download</button>
+          <button class="btn btn-secondary" onclick="showToast('QR displayed on projector!')">🖥️ Fullscreen</button>
+        </div>
+        <div style="margin-top:16px;padding:12px;background:rgba(108,99,255,0.08);border:1px solid rgba(108,99,255,0.15);border-radius:10px">
+          <div style="font-size:12px;color:var(--text2)">⏱️ QR expires in <strong id="qrTimer" style="color:var(--accent)">4:57</strong></div>
+          <div style="font-size:12px;color:var(--text2);margin-top:4px">📍 GPS verified · Only on-campus scans accepted</div>
+        </div>
+      </div>
+      <div class="glass" style="padding:28px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">Live Scan Feed</div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto" id="qrFeed"></div>
+        <div style="margin-top:16px;padding:12px;background:var(--surface);border-radius:10px;text-align:center">
+          <div style="font-size:22px;font-weight:800;color:#00E676" id="qrCount">0</div>
+          <div class="text-xs" style="color:var(--text2)">Students Scanned</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: FACE RECOGNITION
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-facerecog">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / ATTENDANCE / FACE RECOGNITION</div>
+      <div class="page-title">Face Recognition Attendance</div>
+      <div class="page-sub">AI-powered facial recognition — demo mode (no live camera in this environment, so pick a demo face to simulate a scan)</div>
+    </div>
+    <div class="grid-2">
+      <div class="glass" style="padding:28px;text-align:center">
+        <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text2)">Camera Feed (Simulated)</div>
+        <div class="field-group" style="text-align:left;max-width:260px;margin:0 auto 16px">
+          <div class="field-label">Simulate scanning</div>
+          <select class="field-input field-select" id="faceSimSelect" onchange="updateFacePreview()"></select>
+        </div>
+        <div class="face-frame" id="faceFrame">
+          <div id="facePreviewEmoji" style="width:100%;height:100%;background:linear-gradient(135deg,#0A0A1A,#1A1A2E);display:flex;align-items:center;justify-content:center;font-size:64px">🧑</div>
+          <div class="face-scan" id="faceScanLine"></div>
+          <div class="face-points"></div>
+          <div style="position:absolute;top:25%;left:20%;width:60%;height:55%;border:2px solid var(--accent2);border-radius:4px;animation:facePulse 2s ease-in-out infinite"></div>
+        </div>
+        <style>@keyframes facePulse{0%,100%{border-color:var(--accent2);box-shadow:0 0 10px rgba(0,212,255,0.3);}50%{border-color:var(--accent4);box-shadow:0 0 20px rgba(0,230,118,0.5);}}</style>
+        <div id="faceStatus" style="margin-top:20px;font-size:13px;color:var(--text3);font-family:var(--mono)">
+          ● Ready — select a face above and scan
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="scanFaceBtn" onclick="simulateFaceRecog()">🤳 Scan Face</button>
+          <button class="btn btn-secondary" onclick="showToast('Camera toggled')">📷 Toggle Camera</button>
+        </div>
+        <div class="text-xs" style="margin-top:14px;color:var(--text3)">If a face isn't recognized, you'll be asked to save the student's name, roll no, department & year once — after that it's recognized automatically.</div>
+      </div>
+      <div class="glass" style="padding:28px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">Recognition Log</div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto" id="faceLog"></div>
+        <div class="divider"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="text-align:center;padding:12px;background:var(--surface);border-radius:10px">
+            <div style="font-size:22px;font-weight:800;color:#00E676" id="faceCount">0</div>
+            <div class="text-xs" style="color:var(--text2)">Recognized</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:var(--surface);border-radius:10px">
+            <div style="font-size:22px;font-weight:800;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="faceAvgMatch">—</div>
+            <div class="text-xs" style="color:var(--text2)">Avg Match</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: FINGERPRINT SCANNER
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-fingerprint">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / ATTENDANCE / FINGERPRINT</div>
+      <div class="page-title">Fingerprint Attendance</div>
+      <div class="page-sub">Biometric fingerprint recognition — demo mode (pick a demo sensor slot to simulate a scan)</div>
+    </div>
+    <div class="grid-2">
+      <div class="glass" style="padding:28px;text-align:center">
+        <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text2)">Fingerprint Sensor (Simulated)</div>
+        <div class="field-group" style="text-align:left;max-width:260px;margin:0 auto 16px">
+          <div class="field-label">Simulate scanning</div>
+          <select class="field-input field-select" id="fingerSimSelect"></select>
+        </div>
+        <div class="face-frame" id="fingerFrame" style="border-radius:50%;">
+          <div style="width:100%;height:100%;background:linear-gradient(135deg,#0A0A1A,#1A1A2E);display:flex;align-items:center;justify-content:center;font-size:72px">👆</div>
+          <div class="face-scan"></div>
+          <div class="finger-ridges"></div>
+        </div>
+        <div id="fingerStatus" style="margin-top:20px;font-size:13px;color:var(--text3);font-family:var(--mono)">
+          ● Ready — select a sensor slot above and scan
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="scanFingerBtn" onclick="simulateFingerprintScan()">👆 Scan Fingerprint</button>
+        </div>
+        <div class="text-xs" style="margin-top:14px;color:var(--text3)">If a fingerprint isn't recognized, you'll be asked to save the student's name, roll no, department & year once — after that it's recognized automatically.</div>
+      </div>
+      <div class="glass" style="padding:28px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">Recognition Log</div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto" id="fingerLog"></div>
+        <div class="divider"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="text-align:center;padding:12px;background:var(--surface);border-radius:10px">
+            <div style="font-size:22px;font-weight:800;color:#00E676" id="fingerCount">0</div>
+            <div class="text-xs" style="color:var(--text2)">Recognized</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:var(--surface);border-radius:10px">
+            <div style="font-size:22px;font-weight:800;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="fingerAvgMatch">—</div>
+            <div class="text-xs" style="color:var(--text2)">Avg Match</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: CALENDAR
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-calendar">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / ATTENDANCE / CALENDAR</div>
+      <div class="page-title">Attendance Calendar</div>
+      <div class="page-sub">Visual month-by-month attendance view</div>
+    </div>
+    <div class="glass" style="padding:24px;max-width:600px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <button class="btn btn-secondary btn-sm">‹ Prev</button>
+        <div style="font-size:16px;font-weight:700">June 2026</div>
+        <button class="btn btn-secondary btn-sm">Next ›</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px">
+        <div class="cal-day-header">Sun</div><div class="cal-day-header">Mon</div>
+        <div class="cal-day-header">Tue</div><div class="cal-day-header">Wed</div>
+        <div class="cal-day-header">Thu</div><div class="cal-day-header">Fri</div>
+        <div class="cal-day-header">Sat</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px" id="calGrid"></div>
+      <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+        <div class="legend-item"><div class="legend-dot" style="background:#00E676"></div><span class="text-xs">Present</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#FF6B6B"></div><span class="text-xs">Absent</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#FFD700"></div><span class="text-xs">Late</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#00D4FF"></div><span class="text-xs">Holiday</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: AI ASSISTANT
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-ai">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / AI ASSISTANT</div>
+      <div class="page-title">🤖 AttendX AI</div>
+      <div class="page-sub">Intelligent attendance insights, predictions & support</div>
+    </div>
+    <div class="grid-2" style="align-items:start">
+      <div class="glass" style="overflow:hidden">
+        <div style="padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:8px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:16px">🤖</div>
+          <div><div style="font-size:13px;font-weight:700">AttendX AI</div><div class="text-xs" style="color:#00E676">● Online · Ready to help</div></div>
+          <button class="btn btn-xs btn-secondary" style="margin-left:auto" onclick="clearChat()">🗑️ Clear</button>
+        </div>
+        <div class="ai-chat-wrap">
+          <div class="ai-messages" id="aiMessages">
+            <div class="ai-msg">
+              <div class="ai-icon-wrap">🤖</div>
+              <div class="ai-bubble bot">Hello! I'm <strong>AttendX AI</strong>. I can help you analyze attendance patterns, predict trends, identify at-risk students, and generate intelligent reports. What would you like to know? 📊</div>
+            </div>
+          </div>
+          <div class="ai-input-wrap">
+            <input class="ai-input" id="aiInput" placeholder="Ask about attendance, predictions, reports…" onkeydown="if(event.key==='Enter')sendAiMsg()">
+            <button class="btn btn-primary" onclick="sendAiMsg()" style="padding:10px 14px">Send ✈️</button>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="glass" style="padding:18px">
+          <div class="section-label">Quick Prompts</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="btn btn-secondary" style="text-align:left;justify-content:flex-start" onclick="askAI('Which students have attendance below 75%?')">⚠️ Students below 75% attendance</button>
+            <button class="btn btn-secondary" style="text-align:left;justify-content:flex-start" onclick="askAI('Predict attendance for next week')">📈 Predict next week attendance</button>
+            <button class="btn btn-secondary" style="text-align:left;justify-content:flex-start" onclick="askAI('Generate a summary report for this month')">📋 Generate monthly summary</button>
+            <button class="btn btn-secondary" style="text-align:left;justify-content:flex-start" onclick="askAI('Identify suspicious attendance patterns')">🔍 Find suspicious patterns</button>
+            <button class="btn btn-secondary" style="text-align:left;justify-content:flex-start" onclick="askAI('Which departments need attention this week?')">🏢 Department risk analysis</button>
+          </div>
+        </div>
+        <div class="glass" style="padding:18px">
+          <div class="section-label">AI Capabilities</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="ai-insight" style="margin:0"><span>🎯</span><div><div class="text-sm fw-700">Attendance Prediction</div><div class="text-xs" style="color:var(--text2)">ML-based future trend analysis</div></div></div>
+            <div class="ai-insight" style="margin:0"><span>🚨</span><div><div class="text-sm fw-700">Shortage Detection</div><div class="text-xs" style="color:var(--text2)">Auto-alerts for at-risk students</div></div></div>
+            <div class="ai-insight" style="margin:0"><span>📊</span><div><div class="text-sm fw-700">Smart Reports</div><div class="text-xs" style="color:var(--text2)">AI-generated PDF/Excel summaries</div></div></div>
+            <div class="ai-insight" style="margin:0"><span>🔍</span><div><div class="text-sm fw-700">Anomaly Detection</div><div class="text-xs" style="color:var(--text2)">Flag unusual attendance spikes</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: ANALYTICS
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-analytics">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / ANALYTICS</div>
+      <div class="page-title">Analytics & Insights</div>
+      <div class="page-sub">Deep-dive attendance intelligence across your institution</div>
+    </div>
+    <div style="display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap">
+      <div class="glass" style="padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;min-width:140px">
+        <div class="radial-gauge">
+          <svg viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="44" fill="none" stroke="var(--surface2)" stroke-width="10"/>
+            <circle cx="55" cy="55" r="44" fill="none" stroke="url(#rg1)" stroke-width="10" stroke-dasharray="246 276" stroke-linecap="round"/>
+            <defs><linearGradient id="rg1"><stop offset="0%" stop-color="#6C63FF"/><stop offset="100%" stop-color="#00D4FF"/></linearGradient></defs>
+          </svg>
+          <div class="radial-center"><div class="radial-val text-grad">89%</div><div class="radial-label">OVERALL</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--text2);font-weight:600">Institution Rate</div>
+      </div>
+      <div class="glass" style="padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;min-width:140px">
+        <div class="radial-gauge">
+          <svg viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="44" fill="none" stroke="var(--surface2)" stroke-width="10"/>
+            <circle cx="55" cy="55" r="44" fill="none" stroke="#00E676" stroke-width="10" stroke-dasharray="265 276" stroke-linecap="round"/>
+          </svg>
+          <div class="radial-center"><div class="radial-val" style="color:#00E676">96%</div><div class="radial-label">TOP DEPT</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--text2);font-weight:600">Best: CS Dept.</div>
+      </div>
+      <div class="glass" style="padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;min-width:140px">
+        <div class="radial-gauge">
+          <svg viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="44" fill="none" stroke="var(--surface2)" stroke-width="10"/>
+            <circle cx="55" cy="55" r="44" fill="none" stroke="#FF6B6B" stroke-width="10" stroke-dasharray="213 276" stroke-linecap="round"/>
+          </svg>
+          <div class="radial-center"><div class="radial-val" style="color:#FF6B6B">77%</div><div class="radial-label">LOWEST</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--text2);font-weight:600">Risk: Math Dept.</div>
+      </div>
+      <div class="glass" style="padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;min-width:140px">
+        <div class="radial-gauge">
+          <svg viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="44" fill="none" stroke="var(--surface2)" stroke-width="10"/>
+            <circle cx="55" cy="55" r="44" fill="none" stroke="#FFD700" stroke-width="10" stroke-dasharray="231 276" stroke-linecap="round"/>
+          </svg>
+          <div class="radial-center"><div class="radial-val" style="color:#FFD700">84%</div><div class="radial-label">TARGET</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--text2);font-weight:600">Month Goal</div>
+      </div>
+    </div>
+    <div class="glass chart-card mb-4">
+      <div class="chart-title">Yearly Attendance Trend</div>
+      <div class="chart-sub">Month-by-month performance — 2026</div>
+      <div class="bar-chart" style="height:150px">
+        <div class="bar-wrap"><div class="bar" style="height:88%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:91%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:86%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:94%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:92%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:96%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:89%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:93%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:95%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:90%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:97%"></div></div>
+        <div class="bar-wrap"><div class="bar" style="height:94%"></div></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <span class="bar-label" style="flex:1;text-align:center">Jan</span>
+        <span class="bar-label" style="flex:1;text-align:center">Feb</span>
+        <span class="bar-label" style="flex:1;text-align:center">Mar</span>
+        <span class="bar-label" style="flex:1;text-align:center">Apr</span>
+        <span class="bar-label" style="flex:1;text-align:center">May</span>
+        <span class="bar-label" style="flex:1;text-align:center">Jun</span>
+        <span class="bar-label" style="flex:1;text-align:center">Jul</span>
+        <span class="bar-label" style="flex:1;text-align:center">Aug</span>
+        <span class="bar-label" style="flex:1;text-align:center">Sep</span>
+        <span class="bar-label" style="flex:1;text-align:center">Oct</span>
+        <span class="bar-label" style="flex:1;text-align:center">Nov</span>
+        <span class="bar-label" style="flex:1;text-align:center">Dec</span>
+      </div>
+    </div>
+    <div class="glass table-wrap">
+      <div style="padding:16px 20px 0;font-size:14px;font-weight:700">🏆 Top Students — Perfect Attendance</div>
+      <table style="margin-top:12px">
+        <thead><tr><th>Rank</th><th>Student</th><th>Dept</th><th>Attendance</th><th>Streak</th><th>Badge</th></tr></thead>
+        <tbody>
+          <tr><td style="font-weight:800;color:#FFD700">🥇 1</td><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">AP</div>Ananya Patel</div></td><td>CS</td><td><span style="color:#00E676;font-weight:700">100%</span></td><td>📅 45 days</td><td><span class="badge badge-purple">Champion</span></td></tr>
+          <tr><td style="font-weight:800;color:#C0C0C0">🥈 2</td><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">RK</div>Raj Kumar</div></td><td>ECE</td><td><span style="color:#00E676;font-weight:700">99.4%</span></td><td>📅 43 days</td><td><span class="badge badge-green">Elite</span></td></tr>
+          <tr><td style="font-weight:800;color:#CD7F32">🥉 3</td><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">SM</div>Sita Mehta</div></td><td>ME</td><td><span style="color:#00E676;font-weight:700">98.9%</span></td><td>📅 41 days</td><td><span class="badge badge-blue">Star</span></td></tr>
+          <tr><td style="color:var(--text3)">4</td><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">VR</div>Vijay Reddy</div></td><td>CS</td><td><span style="color:#00D4FF;font-weight:700">98.5%</span></td><td>📅 39 days</td><td><span class="badge badge-blue">Star</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: REPORTS
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-reports">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / REPORTS</div>
+      <div class="page-title">Reports & Export</div>
+      <div class="page-sub">Generate, download, and share attendance reports</div>
+    </div>
+    <div class="grid-3 mb-4">
+      <div class="glass" style="padding:20px;cursor:pointer;text-align:center" onclick="showToast('Generating PDF report…')">
+        <div style="font-size:40px;margin-bottom:12px">📄</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">PDF Report</div>
+        <div class="text-sm" style="color:var(--text2)">Formatted, printable report</div>
+        <button class="btn btn-primary btn-sm mt-4" style="width:100%">Generate PDF</button>
+      </div>
+      <div class="glass" style="padding:20px;cursor:pointer;text-align:center" onclick="showToast('Generating Excel file…')">
+        <div style="font-size:40px;margin-bottom:12px">📊</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">Excel Export</div>
+        <div class="text-sm" style="color:var(--text2)">Full data with charts</div>
+        <button class="btn btn-success btn-sm mt-4" style="width:100%">Export Excel</button>
+      </div>
+      <div class="glass" style="padding:20px;cursor:pointer;text-align:center" onclick="showToast('AI summarizing report…')">
+        <div style="font-size:40px;margin-bottom:12px">🤖</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">AI Summary</div>
+        <div class="text-sm" style="color:var(--text2)">Intelligent report digest</div>
+        <button class="btn btn-primary btn-sm mt-4" style="width:100%">Generate AI Report</button>
+      </div>
+    </div>
+    <div class="glass" style="padding:24px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:20px">Report Configuration</div>
+      <div class="grid-3">
+        <div class="field-group"><div class="field-label">Report Type</div>
+          <select class="field-input field-select"><option>Daily Report</option><option>Weekly Report</option><option>Monthly Report</option><option>Semester Report</option><option>Yearly Report</option></select>
+        </div>
+        <div class="field-group"><div class="field-label">Department</div>
+          <select class="field-input field-select"><option>All Departments</option><option>Computer Science</option><option>Electronics</option></select>
+        </div>
+        <div class="field-group"><div class="field-label">Date Range</div>
+          <input type="date" class="field-input" value="2026-06-01">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="showToast('Report generated! Check downloads.')">🚀 Generate Report</button>
+        <button class="btn btn-secondary" onclick="showToast('Report scheduled for email delivery')">📧 Schedule & Email</button>
+        <button class="btn btn-secondary" onclick="navigate('ai');setTimeout(()=>askAI('Generate AI report summary for this month'),300)">🤖 AI Summary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: NOTIFICATIONS
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-notifications">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / NOTIFICATIONS</div>
+      <div class="page-title">Notifications</div>
+      <div class="page-sub">System alerts, AI warnings, and updates</div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" onclick="setTab(this,'notifTabs','notif-all')">All (5)</div>
+      <div class="tab" onclick="setTab(this,'notifTabs','notif-alerts')">⚠️ Alerts</div>
+      <div class="tab" onclick="setTab(this,'notifTabs','notif-system')">⚙️ System</div>
+    </div>
+    <div id="notif-all" class="notif-tab-content glass" style="padding:8px">
+      <div class="notif-item">
+        <div class="notif-icon" style="background:rgba(255,107,107,0.12)">⚠️</div>
+        <div>
+          <div class="notif-title">Low Attendance Alert</div>
+          <div class="notif-desc">Ravi Kumar (CS-301) has dropped to 62% attendance — below 75% threshold. Auto-notification sent to parent.</div>
+          <div class="notif-time">2 minutes ago · AI Generated</div>
+        </div>
+        <span class="badge badge-red" style="flex-shrink:0">New</span>
+      </div>
+      <div class="notif-item">
+        <div class="notif-icon" style="background:rgba(108,99,255,0.12)">🤖</div>
+        <div>
+          <div class="notif-title">AI Prediction Ready</div>
+          <div class="notif-desc">Next week attendance prediction model updated. Dept B3 shows risk of 12% attendance drop.</div>
+          <div class="notif-time">15 minutes ago · AttendX AI</div>
+        </div>
+        <span class="badge badge-purple" style="flex-shrink:0">AI</span>
+      </div>
+      <div class="notif-item">
+        <div class="notif-icon" style="background:rgba(0,212,255,0.12)">📅</div>
+        <div>
+          <div class="notif-title">Holiday Reminder</div>
+          <div class="notif-desc">College closed on July 4th (Independence Day). All classes cancelled. Parents notified.</div>
+          <div class="notif-time">1 hour ago · System</div>
+        </div>
+      </div>
+      <div class="notif-item">
+        <div class="notif-icon" style="background:rgba(0,230,118,0.12)">✅</div>
+        <div>
+          <div class="notif-title">Attendance Marked Successfully</div>
+          <div class="notif-desc">CS-301 Data Structures attendance for June 30 saved. 45 present, 3 absent.</div>
+          <div class="notif-time">2 hours ago</div>
+        </div>
+      </div>
+      <div class="notif-item">
+        <div class="notif-icon" style="background:rgba(255,215,0,0.12)">🔔</div>
+        <div>
+          <div class="notif-title">Leave Request Pending</div>
+          <div class="notif-desc">5 leave requests pending faculty approval. Oldest request: 3 days old.</div>
+          <div class="notif-time">1 day ago</div>
+        </div>
+        <button class="btn btn-xs btn-primary" style="flex-shrink:0">Review</button>
+      </div>
+    </div>
+    <div id="notif-alerts" class="notif-tab-content" style="display:none"></div>
+    <div id="notif-system" class="notif-tab-content" style="display:none"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: FACULTY
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-faculty">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / FACULTY</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div><div class="page-title">Faculty Management</div><div class="page-sub" id="facultyCountLabel">84 faculty members across 9 departments</div></div>
+        <button class="btn btn-primary" onclick="openFacultyModal('add')">➕ Add Faculty</button>
+      </div>
+    </div>
+    <div class="glass table-wrap">
+      <table>
+        <thead><tr><th>Faculty</th><th>Dept</th><th>Subjects</th><th>Classes Today</th><th>Avg Attendance</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="facultyTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: ADMIN
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-admin">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / ADMIN</div>
+      <div class="page-title">Admin Panel</div>
+      <div class="page-sub">System configuration and management</div>
+    </div>
+    <div class="grid-3 mb-4">
+      <div class="glass" style="padding:18px;cursor:pointer" onclick="showToast('User Management opened')"><div style="font-size:28px;margin-bottom:8px">👤</div><div style="font-weight:700;font-size:14px">User Management</div><div class="text-sm" style="color:var(--text2)">Manage roles and access</div></div>
+      <div class="glass" style="padding:18px;cursor:pointer" onclick="showToast('Course Management opened')"><div style="font-size:28px;margin-bottom:8px">📚</div><div style="font-weight:700;font-size:14px">Course Management</div><div class="text-sm" style="color:var(--text2)">Subjects & curriculum</div></div>
+      <div class="glass" style="padding:18px;cursor:pointer" onclick="showToast('Timetable opened')"><div style="font-size:28px;margin-bottom:8px">🗓️</div><div style="font-weight:700;font-size:14px">Timetable Manager</div><div class="text-sm" style="color:var(--text2)">Schedule all classes</div></div>
+      <div class="glass" style="padding:18px;cursor:pointer" onclick="showToast('Holiday management opened')"><div style="font-size:28px;margin-bottom:8px">🏖️</div><div style="font-weight:700;font-size:14px">Holiday Calendar</div><div class="text-sm" style="color:var(--text2)">Manage institution holidays</div></div>
+      <div class="glass" style="padding:18px;cursor:pointer" onclick="showToast('Attendance Rules opened')"><div style="font-size:28px;margin-bottom:8px">⚖️</div><div style="font-weight:700;font-size:14px">Attendance Rules</div><div class="text-sm" style="color:var(--text2)">Set thresholds & policies</div></div>
+      <div class="glass" style="padding:18px;cursor:pointer" onclick="showToast('Backup started…')"><div style="font-size:28px;margin-bottom:8px">💾</div><div style="font-weight:700;font-size:14px">Backup & Restore</div><div class="text-sm" style="color:var(--text2)">Data safety management</div></div>
+    </div>
+    <div class="glass" style="padding:20px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px">System Health</div>
+      <div class="grid-3">
+        <div><div class="progress-wrap"><div class="progress-header"><span class="progress-label">Server Load</span><span class="progress-val" style="color:#00E676">23%</span></div><div class="progress-bar"><div class="progress-fill" style="width:23%;background:var(--grad3)"></div></div></div></div>
+        <div><div class="progress-wrap"><div class="progress-header"><span class="progress-label">Storage Used</span><span class="progress-val" style="color:#FFD700">67%</span></div><div class="progress-bar"><div class="progress-fill" style="width:67%;background:linear-gradient(135deg,#FFD700,#FFA500)"></div></div></div></div>
+        <div><div class="progress-wrap"><div class="progress-header"><span class="progress-label">DB Performance</span><span class="progress-val" style="color:#00D4FF">94%</span></div><div class="progress-bar"><div class="progress-fill" style="width:94%;background:var(--grad)"></div></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: SETTINGS
+  ══════════════════════════════════════ -->
+  <div class="page" id="page-settings">
+    <div class="page-header">
+      <div class="breadcrumb">HOME / SETTINGS</div>
+      <div class="page-title">Settings</div>
+      <div class="page-sub">System preferences and configuration</div>
+    </div>
+    <div class="grid-2">
+      <div class="glass" style="padding:24px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:20px">Account Settings</div>
+        <div class="profile-card">
+          <div class="profile-ava">SC</div>
+          <div><div style="font-size:16px;font-weight:700">Dr. Sarah Chen</div><div class="text-sm" style="color:var(--text2)">Super Administrator</div><div class="text-xs" style="color:var(--text3);margin-top:2px">sarah.chen@college.edu</div></div>
+        </div>
+        <div class="field-group"><div class="field-label">Full Name</div><input class="field-input" value="Dr. Sarah Chen"></div>
+        <div class="field-group"><div class="field-label">Email</div><input class="field-input" value="sarah.chen@college.edu"></div>
+        <div class="field-group"><div class="field-label">Phone</div><input class="field-input" value="+1 (555) 0194"></div>
+        <button class="btn btn-primary" onclick="showToast('Settings saved successfully!')">💾 Save Changes</button>
+      </div>
+      <div class="glass" style="padding:24px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:20px">System Preferences</div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:13px;font-weight:600">Dark Mode</div><div class="text-xs" style="color:var(--text2)">Toggle dark/light theme</div></div>
+            <button class="theme-toggle" onclick="toggleTheme()" style="margin:0"><div class="theme-knob" id="themeKnob2">☀️</div></button>
+          </div>
+          <div class="divider" style="margin:4px 0"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:13px;font-weight:600">Email Notifications</div><div class="text-xs" style="color:var(--text2)">Receive attendance alerts via email</div></div>
+            <div style="width:44px;height:24px;border-radius:12px;background:var(--grad);cursor:pointer;position:relative"><div style="position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:white"></div></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:13px;font-weight:600">SMS Alerts</div><div class="text-xs" style="color:var(--text2)">Parent SMS for low attendance</div></div>
+            <div style="width:44px;height:24px;border-radius:12px;background:var(--grad);cursor:pointer;position:relative"><div style="position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:white"></div></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:13px;font-weight:600">AI Insights</div><div class="text-xs" style="color:var(--text2)">Automatic AI analysis & alerts</div></div>
+            <div style="width:44px;height:24px;border-radius:12px;background:var(--grad);cursor:pointer;position:relative"><div style="position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:white"></div></div>
+          </div>
+          <div class="field-group" style="margin:0"><div class="field-label">Attendance Threshold (%)</div>
+            <input class="field-input" type="number" value="75" min="50" max="100"></div>
+          <div class="field-group" style="margin:0"><div class="field-label">Session Timeout</div>
+            <select class="field-input field-select"><option>30 minutes</option><option>1 hour</option><option>4 hours</option></select></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- STUDENT ADD/EDIT MODAL -->
+<div class="modal-overlay" id="studentModalOverlay" onclick="if(event.target===this) closeStudentModal()">
+  <div class="modal-box">
+    <span class="btn-icon modal-close" onclick="closeStudentModal()">✕</span>
+    <div class="modal-title" id="studentModalTitle">Add Student</div>
+    <div class="modal-sub" id="studentModalSub">Enter the student's details below</div>
+    <div class="field-group">
+      <div class="field-label">Full Name</div>
+      <input class="field-input" id="studentFormName" placeholder="e.g. Ananya Patel">
+    </div>
+    <div class="field-group">
+      <div class="field-label">Roll No</div>
+      <input class="field-input" id="studentFormRoll" placeholder="e.g. CS305012">
+    </div>
+    <div class="grid-2">
+      <div class="field-group">
+        <div class="field-label">Department</div>
+        <select class="field-input field-select" id="studentFormDept">
+          <option value="CS">CS</option><option value="ECE">ECE</option><option value="ME">ME</option>
+          <option value="Civil">Civil</option><option value="Math">Math</option><option value="Physics">Physics</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Year</div>
+        <select class="field-input field-select" id="studentFormYear">
+          <option value="1st">1st</option><option value="2nd">2nd</option><option value="3rd">3rd</option><option value="4th">4th</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeStudentModal()">Cancel</button>
+      <button class="btn btn-primary" id="studentFormSaveBtn" onclick="saveStudent()">💾 Save Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- FACULTY ADD/EDIT MODAL -->
+<div class="modal-overlay" id="facultyModalOverlay" onclick="if(event.target===this) closeFacultyModal()">
+  <div class="modal-box">
+    <span class="btn-icon modal-close" onclick="closeFacultyModal()">✕</span>
+    <div class="modal-title" id="facultyModalTitle">Add Faculty</div>
+    <div class="modal-sub" id="facultyModalSub">Enter the faculty member's details below</div>
+    <div class="field-group">
+      <div class="field-label">Full Name</div>
+      <input class="field-input" id="facultyFormName" placeholder="e.g. Dr. Meera Nair">
+    </div>
+    <div class="field-group">
+      <div class="field-label">Email</div>
+      <input class="field-input" id="facultyFormEmail" placeholder="e.g. meera.nair@college.edu">
+    </div>
+    <div class="grid-2">
+      <div class="field-group">
+        <div class="field-label">Department</div>
+        <select class="field-input field-select" id="facultyFormDept">
+          <option value="CS">CS</option><option value="ECE">ECE</option><option value="ME">ME</option>
+          <option value="Civil">Civil</option><option value="Math">Math</option><option value="Physics">Physics</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Classes Today</div>
+        <input class="field-input" type="number" id="facultyFormClasses" min="0" max="12" value="1">
+      </div>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Subjects</div>
+      <input class="field-input" id="facultyFormSubjects" placeholder="e.g. Data Structures, Algorithms">
+    </div>
+    <div class="field-group">
+      <div class="field-label">Status</div>
+      <select class="field-input field-select" id="facultyFormStatus">
+        <option value="Active">Active</option><option value="Leave">On Leave</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeFacultyModal()">Cancel</button>
+      <button class="btn btn-primary" id="facultyFormSaveBtn" onclick="saveFaculty()">💾 Save Faculty</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENERIC PROMPT MODAL (replaces window.prompt, which can be blocked in embedded previews) -->
+<div class="modal-overlay" id="promptModalOverlay" onclick="if(event.target===this) closePromptModal()">
+  <div class="modal-box">
+    <span class="btn-icon modal-close" onclick="closePromptModal()">✕</span>
+    <div class="modal-title" id="promptModalTitle">Enter value</div>
+    <div class="modal-sub" id="promptModalSub"></div>
+    <div class="field-group">
+      <input class="field-input" id="promptModalInput" onkeydown="if(event.key==='Enter')confirmPromptModal()">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closePromptModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmPromptModal()">✔️ OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENERIC CONFIRM MODAL (replaces window.confirm) -->
+<div class="modal-overlay" id="confirmModalOverlay" onclick="if(event.target===this) closeConfirmModal()">
+  <div class="modal-box">
+    <span class="btn-icon modal-close" onclick="closeConfirmModal()">✕</span>
+    <div class="modal-title" id="confirmModalTitle">Are you sure?</div>
+    <div class="modal-sub" id="confirmModalSub"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeConfirmModal()">Cancel</button>
+      <button class="btn btn-danger" id="confirmModalOkBtn" onclick="confirmConfirmModal()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" style="display:none;position:fixed;bottom:80px;right:24px;z-index:99999;background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:12px 20px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow);animation:slideUp 0.3s ease;max-width:300px;backdrop-filter:blur(20px)"></div>
+
+</div><!-- /appShell -->
+
+
+<script>
+// ─── TOAST (defined first so any early call can safely use it) ───
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg; t.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.style.display='none',3000);
+}
+
+// ─── GENERIC PROMPT / CONFIRM MODALS (replace window.prompt/confirm, which browsers may block in embedded/sandboxed previews) ───
+let _promptCallback = null;
+function showPromptModal(title, sub, defaultValue, onConfirm) {
+  document.getElementById('promptModalTitle').textContent = title;
+  document.getElementById('promptModalSub').textContent = sub || '';
+  const input = document.getElementById('promptModalInput');
+  input.value = defaultValue != null ? defaultValue : '';
+  _promptCallback = onConfirm;
+  document.getElementById('promptModalOverlay').classList.add('open');
+  setTimeout(() => { input.focus(); input.select(); }, 50);
+}
+function closePromptModal() {
+  document.getElementById('promptModalOverlay').classList.remove('open');
+  _promptCallback = null;
+}
+function confirmPromptModal() {
+  const value = document.getElementById('promptModalInput').value;
+  const cb = _promptCallback;
+  document.getElementById('promptModalOverlay').classList.remove('open');
+  _promptCallback = null;
+  if (cb) cb(value);
+}
+
+let _confirmCallback = null;
+function showConfirmModal(title, sub, onConfirm) {
+  document.getElementById('confirmModalTitle').textContent = title;
+  document.getElementById('confirmModalSub').textContent = sub || '';
+  _confirmCallback = onConfirm;
+  document.getElementById('confirmModalOverlay').classList.add('open');
+}
+function closeConfirmModal() {
+  document.getElementById('confirmModalOverlay').classList.remove('open');
+  _confirmCallback = null;
+}
+function confirmConfirmModal() {
+  const cb = _confirmCallback;
+  document.getElementById('confirmModalOverlay').classList.remove('open');
+  _confirmCallback = null;
+  if (cb) cb();
+}
+
+// ─── LOGIN / AUTH ───
+const VALID_USERNAME = 'admin';
+const VALID_PASSWORD = '1234';
+function handleLogin() {
+  const userEl = document.getElementById('loginUsername');
+  const passEl = document.getElementById('loginPassword');
+  const errEl = document.getElementById('loginError');
+  const user = userEl.value.trim();
+  const pass = passEl.value;
+  if (user === VALID_USERNAME && pass === VALID_PASSWORD) {
+    errEl.classList.remove('show');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appShell').style.display = 'block';
+    passEl.value = '';
+  } else {
+    errEl.classList.add('show');
+    passEl.value = '';
+    passEl.focus();
+  }
+}
+function handleLogout() {
+  showConfirmModal('Log Out', 'Are you sure you want to log out of AttendX AI?', () => {
+    document.getElementById('appShell').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('loginUsername').value = '';
+    document.getElementById('loginPassword').value = '';
+    document.getElementById('loginError').classList.remove('show');
+    setTimeout(() => document.getElementById('loginUsername').focus(), 50);
+  });
+}
+
+// ─── NAVIGATION ───
+const pages = ['dashboard','attendance','students','qrcode','facerecog','fingerprint','calendar','ai','analytics','reports','notifications','faculty','admin','settings'];
+function navigate(page) {
+  pages.forEach(p => {
+    const el = document.getElementById('page-'+p);
+    if (el) el.classList.remove('active');
+  });
+  const target = document.getElementById('page-'+page);
+  if (target) target.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(item => {
+    if (item.getAttribute('onclick') && item.getAttribute('onclick').includes("'"+page+"'")) {
+      item.classList.add('active');
+    }
+  });
+  if (page === 'calendar') renderCalendar();
+  if (page === 'students') renderStudentsTable();
+  if (page === 'faculty') renderFacultyTable();
+  if (page === 'qrcode') startQRFeed();
+}
+
+// ─── SIDEBAR TOGGLE ───
+let sidebarOpen = true;
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  const mn = document.getElementById('main');
+  if (window.innerWidth <= 900) {
+    sb.classList.toggle('mobile-open');
+  } else {
+    sidebarOpen = !sidebarOpen;
+    sb.classList.toggle('collapsed', !sidebarOpen);
+    mn.classList.toggle('expanded', !sidebarOpen);
+  }
+}
+
+// ─── THEME ───
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  const knobs = document.querySelectorAll('[id^="themeKnob"]');
+  knobs.forEach(k => k.textContent = isDark ? '🌙' : '☀️');
+}
+
+// ─── LIVE CLOCK ───
+function updateClock() {
+  const el = document.getElementById('liveDate');
+  if (el) el.textContent = new Date().toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ─── ANIMATED COUNTERS ───
+// dashboardCounters holds the current value shown on each editable stat card.
+let dashboardCounters = { students: 3247, present: 1412, absent: 63, late: 28 };
+function animateCounter(id, target, duration=1500) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (el._counterInterval) clearInterval(el._counterInterval);
+  let start = 0; const step = target / (duration / 16);
+  el._counterInterval = setInterval(() => {
+    start = Math.min(start + step, target);
+    el.textContent = Math.round(start).toLocaleString();
+    if (start >= target) clearInterval(el._counterInterval);
+  }, 16);
+}
+setTimeout(() => {
+  animateCounter('counterStudents', dashboardCounters.students);
+  animateCounter('counterPresent', dashboardCounters.present);
+  animateCounter('counterAbsent', dashboardCounters.absent);
+  animateCounter('counterLate', dashboardCounters.late);
+}, 300);
+
+// generic editor for any of the four dashboard stat cards (Total Students, Present, Absent, Late)
+function editDashboardCounter(key, label, elId, e) {
+  if (e) e.stopPropagation();
+  showPromptModal(`Edit ${label}`, `Enter the ${label.toLowerCase()} count`, dashboardCounters[key], (input) => {
+    const num = parseInt(String(input).replace(/[^0-9]/g, ''), 10);
+    if (isNaN(num) || num < 0) { showToast('⚠️ Please enter a valid number'); return; }
+    dashboardCounters[key] = num;
+    setDashboardCounterDisplay(elId, num);
+    showToast(`✅ ${label} updated to ${num.toLocaleString()}`);
+  });
+}
+function setDashboardCounterDisplay(elId, num) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (el._counterInterval) clearInterval(el._counterInterval);
+  el.textContent = num.toLocaleString();
+}
+// keeps the "Total Students" card in sync whenever a student is added or removed anywhere in the app
+function bumpTotalStudents(delta) {
+  dashboardCounters.students = Math.max(0, dashboardCounters.students + delta);
+  setDashboardCounterDisplay('counterStudents', dashboardCounters.students);
+}
+
+// ─── DASHBOARD: RECENTLY ADDED STUDENTS ───
+function renderRecentStudents() {
+  const wrap = document.getElementById('recentStudentsList');
+  if (!wrap) return;
+  const recent = recentlyAddedIds
+    .map(id => allStudents.find(s => s.id === id))
+    .filter(Boolean)
+    .slice(-5)
+    .reverse();
+  if (!recent.length) {
+    wrap.innerHTML = `<div class="text-sm" style="color:var(--text3);padding:8px 0">No newly added students yet. Add one from the Students page, Face Recognition, or Fingerprint Scanner — they'll show up here to mark attendance.</div>`;
+    return;
+  }
+  wrap.innerHTML = recent.map(s => `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface);border-radius:10px;border:1px solid var(--border)">
+      <div class="avatar">${initials(s.name)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600">${s.name}</div>
+        <div class="text-xs" style="color:var(--text3)">${s.roll} · ${s.dept} · ${s.year} year</div>
+      </div>
+      <div style="display:flex;gap:4px">
+        <button class="btn btn-xs ${s.attStatus==='present'?'btn-success':'btn-secondary'}" onclick="setStatus(${s.id},'present')">✅</button>
+        <button class="btn btn-xs ${s.attStatus==='absent'?'btn-danger':'btn-secondary'}" onclick="setStatus(${s.id},'absent')">❌</button>
+        <button class="btn btn-xs ${s.attStatus==='late'?'':'btn-secondary'}" style="${s.attStatus==='late'?'background:linear-gradient(135deg,#FFD700,#FFA500);color:#000;':''}" onclick="setStatus(${s.id},'late')">⏰</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── BAR CHART ───
+const weekData = [
+  {p:88,a:8,l:4}, {p:91,a:6,l:3}, {p:86,a:10,l:4},
+  {p:94,a:4,l:2}, {p:92,a:5,l:3}, {p:96,a:3,l:1}, {p:89,a:7,l:4}
+];
+const barChart = document.getElementById('barChart');
+if (barChart) {
+  weekData.forEach(d => {
+    barChart.innerHTML += `
+      <div class="bar-wrap">
+        <div class="bar" style="height:${d.p}%;max-height:70px" title="Present: ${d.p}%"></div>
+      </div>`;
+  });
+}
+
+// ─── HEATMAP ───
+function renderHeatmap() {
+  const hm = document.getElementById('heatmap');
+  if (!hm) return;
+  const vals = [0,0,1,2,3,4,3,2,4,3,2,3,4,4,3,2,1,4,4,3,2,3,4,3,2,1,2,3,4,4,2];
+  hm.innerHTML = '';
+  for (let i = 0; i < 35; i++) {
+    const v = i < vals.length ? vals[i] : 0;
+    hm.innerHTML += `<div class="heat-cell heat-${v}" title="Day ${i+1}: ${['No class','Low','Medium','High','Full'][v]}"></div>`;
+  }
+}
+renderHeatmap();
+
+// ─── TABS ───
+function setTab(el, groupClass, contentId) {
+  el.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const page = el.closest('.page');
+  page.querySelectorAll(`[id]`).forEach(c => {
+    if (['att-manual','att-bulk','att-history','notif-all','notif-alerts','notif-system'].includes(c.id)) {
+      c.style.display = 'none';
+    }
+  });
+  const target = document.getElementById(contentId);
+  if (target) target.style.display = '';
+}
+
+// ─── UNIFIED STUDENT DATA (shared by Attendance + Students pages) ───
+let allStudents = [
+  {id:1, name:'Arjun Sharma',  roll:'CS301001', dept:'CS',  year:'3rd', att:94,  s:'present',  attStatus:'present'},
+  {id:2, name:'Priya Mehta',   roll:'CS302001', dept:'CS',  year:'3rd', att:98,  s:'present',  attStatus:'present'},
+  {id:3, name:'Ravi Kumar',    roll:'CS303001', dept:'CS',  year:'3rd', att:62,  s:'at-risk',  attStatus:'absent'},
+  {id:4, name:'Anjali Singh',  roll:'ECE201',   dept:'ECE', year:'2nd', att:87,  s:'present',  attStatus:'late'},
+  {id:5, name:'Vikram Patel',  roll:'ME101',    dept:'ME',  year:'1st', att:91,  s:'present',  attStatus:'present'},
+  {id:6, name:'Sneha Roy',     roll:'CS304001', dept:'CS',  year:'4th', att:100, s:'champion', attStatus:'present'},
+  {id:7, name:'Amit Gupta',    roll:'CS301007', dept:'CS',  year:'3rd', att:85,  s:'present',  attStatus:'absent'},
+  {id:8, name:'Pooja Nair',    roll:'CS301008', dept:'CS',  year:'3rd', att:96,  s:'present',  attStatus:'present'},
+];
+let nextStudentId = 9;
+let recentlyAddedIds = [];       // ids of students added via Add Student / Face / Fingerprint — shown on Dashboard
+let pendingBiometric = null;     // {type:'face'|'fingerprint', key} set while the Add Student modal is open due to an unrecognized scan
+let recognizedRollsToday = new Set(); // rolls already marked present via biometric scan (prevents double counting)
+
+// ─── ATTENDANCE PAGE: student list ───
+function loadStudentList() {
+  const tbody = document.getElementById('studentTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = allStudents.map((s,i) => `
+    <tr id="row${s.id}">
+      <td class="font-mono text-sm">${i+1}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${initials(s.name)}</div>${s.name}</div></td>
+      <td class="font-mono">${s.roll}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-xs ${s.attStatus==='present'?'btn-success':'btn-secondary'}" onclick="setStatus(${s.id},'present')">✅ P</button>
+          <button class="btn btn-xs ${s.attStatus==='absent'?'btn-danger':'btn-secondary'}" onclick="setStatus(${s.id},'absent')">❌ A</button>
+          <button class="btn btn-xs ${s.attStatus==='late'?'':'btn-secondary'}" style="${s.attStatus==='late'?'background:linear-gradient(135deg,#FFD700,#FFA500);color:#000;':''}" onclick="setStatus(${s.id},'late')">⏰ L</button>
+        </div>
+      </td>
+      <td class="font-mono text-sm" style="color:var(--text3)">${new Date().toLocaleTimeString()}</td>
+      <td><input style="background:none;border:none;border-bottom:1px solid var(--border);color:var(--text);font-size:12px;width:100px;padding:2px" placeholder="Notes…"></td>
+    </tr>
+  `).join('');
+  updateQuickStats();
+}
+function initials(name) { return name.split(' ').map(n=>n[0]).join('').toUpperCase(); }
+function setStatus(id, status) {
+  const s = allStudents.find(x=>x.id===id);
+  if (s) s.attStatus = status;
+  loadStudentList();
+  if (typeof renderRecentStudents === 'function') renderRecentStudents();
+}
+function updateQuickStats() {
+  document.getElementById('qPresent').textContent = allStudents.filter(x=>x.attStatus==='present').length;
+  document.getElementById('qAbsent').textContent = allStudents.filter(x=>x.attStatus==='absent').length;
+  document.getElementById('qLate').textContent = allStudents.filter(x=>x.attStatus==='late').length;
+}
+function markAllPresent() {
+  allStudents.forEach(s => s.attStatus = 'present');
+  loadStudentList(); showToast('All students marked present!');
+}
+function submitAttendance() { showToast('✅ Attendance saved successfully for '+allStudents.length+' students!'); }
+loadStudentList();
+
+// ─── STUDENTS PAGE: management table ───
+function renderStudentsTable() {
+  const tb = document.getElementById('studentsTable');
+  if (!tb) return;
+  const searchEl = document.getElementById('studentSearchInput');
+  const deptEl = document.getElementById('studentDeptFilter');
+  const yearEl = document.getElementById('studentYearFilter');
+  const q = (searchEl?.value || '').toLowerCase().trim();
+  const deptFilter = deptEl?.value || 'All Departments';
+  const yearFilter = yearEl?.value || 'All Years';
+  let list = allStudents.filter(s => {
+    const matchesQ = !q || s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q);
+    const matchesDept = deptFilter === 'All Departments' || s.dept === deptFilter;
+    const matchesYear = yearFilter === 'All Years' || s.year === yearFilter;
+    return matchesQ && matchesDept && matchesYear;
+  });
+  const countLabel = document.getElementById('studentCountLabel');
+  if (countLabel) countLabel.textContent = `${allStudents.length} students enrolled`;
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:24px">No students match your search.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(s => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${initials(s.name)}</div><div><div style="font-size:13px;font-weight:600">${s.name}</div></div></div></td>
+      <td class="font-mono text-sm">${s.roll}</td><td>${s.dept}</td><td>${s.year}</td>
+      <td><span style="color:${s.att>=75?'#00E676':s.att>=60?'#FFD700':'#FF6B6B'};font-weight:700">${s.att}%</span></td>
+      <td><span class="badge ${s.s==='champion'?'badge-purple':s.s==='at-risk'?'badge-red':'badge-green'}">${s.s==='champion'?'🏆 Champion':s.s==='at-risk'?'⚠️ At Risk':'✅ Good'}</span></td>
+      <td><div style="display:flex;gap:4px"><button class="btn btn-xs btn-secondary" onclick="openStudentModal('edit',${s.id})">✏️ Edit</button><button class="btn btn-xs btn-danger" onclick="removeStudent(${s.id})">🗑️</button></div></td>
+    </tr>
+  `).join('');
+}
+
+// ─── ADD / EDIT STUDENT MODAL ───
+let studentModalMode = 'add';
+let studentModalEditId = null;
+function openStudentModal(mode, id) {
+  studentModalMode = mode;
+  studentModalEditId = id || null;
+  const overlay = document.getElementById('studentModalOverlay');
+  const title = document.getElementById('studentModalTitle');
+  const sub = document.getElementById('studentModalSub');
+  const saveBtn = document.getElementById('studentFormSaveBtn');
+  const nameEl = document.getElementById('studentFormName');
+  const rollEl = document.getElementById('studentFormRoll');
+  const deptEl = document.getElementById('studentFormDept');
+  const yearEl = document.getElementById('studentFormYear');
+  if (mode === 'edit') {
+    const s = allStudents.find(x => x.id === id);
+    if (!s) return;
+    title.textContent = 'Edit Student';
+    sub.textContent = "Update the student's name or details";
+    saveBtn.textContent = '💾 Save Changes';
+    nameEl.value = s.name; rollEl.value = s.roll; deptEl.value = s.dept; yearEl.value = s.year;
+  } else if (pendingBiometric) {
+    title.textContent = pendingBiometric.type === 'fingerprint' ? '👆 Register Fingerprint → Add Student' : '🤳 Register Face → Add Student';
+    sub.textContent = "This scan wasn't recognized. Save the student's details once, and it'll be recognized automatically from now on.";
+    saveBtn.textContent = '💾 Save Student';
+    nameEl.value = ''; rollEl.value = ''; deptEl.value = 'CS'; yearEl.value = '1st';
+  } else {
+    title.textContent = 'Add Student';
+    sub.textContent = "Enter the student's details below";
+    saveBtn.textContent = '➕ Add Student';
+    nameEl.value = ''; rollEl.value = ''; deptEl.value = 'CS'; yearEl.value = '1st';
+  }
+  overlay.classList.add('open');
+  setTimeout(() => nameEl.focus(), 50);
+}
+function closeStudentModal() {
+  document.getElementById('studentModalOverlay').classList.remove('open');
+  if (pendingBiometric) {
+    resetBiometricStatus(pendingBiometric.type);
+    pendingBiometric = null;
+  }
+}
+function saveStudent() {
+  const name = document.getElementById('studentFormName').value.trim();
+  const roll = document.getElementById('studentFormRoll').value.trim();
+  const dept = document.getElementById('studentFormDept').value;
+  const year = document.getElementById('studentFormYear').value;
+  if (!name) { showToast('⚠️ Please enter the student name'); return; }
+
+  if (studentModalMode === 'edit' && studentModalEditId) {
+    const s = allStudents.find(x => x.id === studentModalEditId);
+    if (s) { s.name = name; s.roll = roll || s.roll; s.dept = dept; s.year = year; }
+    showToast(`✅ Updated student: ${name}`);
+    closeStudentModal();
+    renderStudentsTable();
+    loadStudentList();
+    renderRecentStudents();
+    return;
+  }
+
+  let student = roll ? allStudents.find(x => x.roll === roll) : null;
+  let isNewStudent = false;
+  if (student) {
+    // an explicit roll number was typed and it matches an existing student — update instead of duplicating
+    student.name = name; student.dept = dept; student.year = year;
+    showToast(`✅ Updated existing student: ${name}`);
+  } else {
+    const finalRoll = roll || ('AUTO' + String(nextStudentId).padStart(5, '0'));
+    student = { id: nextStudentId++, name, roll: finalRoll, dept, year, att: 100, s: 'present', attStatus: 'present' };
+    allStudents.push(student);
+    recentlyAddedIds.push(student.id);
+    isNewStudent = true;
+    showToast(`✅ ${name} added successfully!`);
+    bumpTotalStudents(1);
+  }
+
+  // if this student add/save was triggered from an unrecognized biometric scan, link it now
+  if (pendingBiometric) {
+    const bioType = pendingBiometric.type;
+    const engine = biometricEngines[bioType];
+    engine.db[pendingBiometric.key] = { name, roll: student.roll, dept, year };
+    if (!recognizedRollsToday.has(student.roll)) {
+      recognizedRollsToday.add(student.roll);
+      const confidence = (96 + Math.random()*3.5).toFixed(1);
+      logRecognition(bioType, pendingBiometric.key, engine.db[pendingBiometric.key], confidence);
+    }
+    student.attStatus = 'present';
+    renderSelect(bioType);
+    const statusEl = document.getElementById(engine.statusId);
+    statusEl.style.color = '#00E676';
+    statusEl.textContent = `✅ Registered & marked present — ${name}`;
+    setTimeout(() => resetBiometricStatus(bioType), 2200);
+    pendingBiometric = null;
+  }
+
+  closeStudentModal();
+  renderStudentsTable();
+  loadStudentList();
+  renderRecentStudents();
+}
+function removeStudent(id) {
+  const s = allStudents.find(x => x.id === id);
+  if (!s) return;
+  showConfirmModal('Remove Student', `Remove ${s.name} from the roster? This cannot be undone.`, () => {
+    allStudents = allStudents.filter(x => x.id !== id);
+    recentlyAddedIds = recentlyAddedIds.filter(x => x !== id);
+    bumpTotalStudents(-1);
+    renderStudentsTable();
+    loadStudentList();
+    renderRecentStudents();
+    showToast(`Removed ${s.name}`);
+  });
+}
+
+// ─── FACULTY DATA (Add / Edit / Render) ───
+let allFaculty = [
+  {id:1, name:'Dr. Smith',    email:'smith@college.edu',  dept:'CS',  subjects:'DS, Algo',       classes:3, avgAtt:95.2, status:'Active'},
+  {id:2, name:'Prof. Roy',    email:'roy@college.edu',    dept:'CS',  subjects:'OS, Networks',    classes:2, avgAtt:91.8, status:'Active'},
+  {id:3, name:'Dr. K. Patel', email:'kpatel@college.edu', dept:'ECE', subjects:'VLSI, Signals',   classes:4, avgAtt:87.3, status:'Leave'},
+];
+let nextFacultyId = 4;
+
+function facultyInitials(name) {
+  return name.replace(/^(Dr\.|Prof\.)\s*/i,'').split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+}
+function renderFacultyTable() {
+  const tb = document.getElementById('facultyTable');
+  if (!tb) return;
+  const label = document.getElementById('facultyCountLabel');
+  const depts = new Set(allFaculty.map(f=>f.dept));
+  if (label) label.textContent = `${allFaculty.length} faculty members across ${depts.size} departments`;
+  if (!allFaculty.length) {
+    tb.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:24px">No faculty added yet.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = allFaculty.map(f => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${facultyInitials(f.name)}</div><div><div style="font-size:13px;font-weight:600">${f.name}</div><div class="text-xs" style="color:var(--text3)">${f.email || '—'}</div></div></div></td>
+      <td>${f.dept}</td>
+      <td>${f.subjects || '—'}</td>
+      <td>${f.classes}</td>
+      <td><span style="color:${f.avgAtt>=90?'#00E676':f.avgAtt>=80?'#00D4FF':'#FFD700'};font-weight:700">${f.avgAtt}%</span></td>
+      <td><span class="badge ${f.status==='Active'?'badge-green':'badge-yellow'}">${f.status==='Active'?'Active':'Leave'}</span></td>
+      <td><div style="display:flex;gap:4px"><button class="btn btn-xs btn-secondary" onclick="openFacultyModal('edit',${f.id})">✏️ Edit</button><button class="btn btn-xs btn-danger" onclick="removeFaculty(${f.id})">🗑️</button></div></td>
+    </tr>
+  `).join('');
+}
+
+let facultyModalMode = 'add';
+let facultyModalEditId = null;
+function openFacultyModal(mode, id) {
+  facultyModalMode = mode;
+  facultyModalEditId = id || null;
+  const overlay = document.getElementById('facultyModalOverlay');
+  const title = document.getElementById('facultyModalTitle');
+  const sub = document.getElementById('facultyModalSub');
+  const saveBtn = document.getElementById('facultyFormSaveBtn');
+  const nameEl = document.getElementById('facultyFormName');
+  const emailEl = document.getElementById('facultyFormEmail');
+  const deptEl = document.getElementById('facultyFormDept');
+  const classesEl = document.getElementById('facultyFormClasses');
+  const subjectsEl = document.getElementById('facultyFormSubjects');
+  const statusEl = document.getElementById('facultyFormStatus');
+  if (mode === 'edit') {
+    const f = allFaculty.find(x => x.id === id);
+    if (!f) return;
+    title.textContent = 'Edit Faculty';
+    sub.textContent = "Update this faculty member's name or details";
+    saveBtn.textContent = '💾 Save Changes';
+    nameEl.value = f.name; emailEl.value = f.email; deptEl.value = f.dept;
+    classesEl.value = f.classes; subjectsEl.value = f.subjects; statusEl.value = f.status;
+  } else {
+    title.textContent = 'Add Faculty';
+    sub.textContent = "Enter the faculty member's details below";
+    saveBtn.textContent = '➕ Add Faculty';
+    nameEl.value = ''; emailEl.value = ''; deptEl.value = 'CS';
+    classesEl.value = 1; subjectsEl.value = ''; statusEl.value = 'Active';
+  }
+  overlay.classList.add('open');
+  setTimeout(() => nameEl.focus(), 50);
+}
+function closeFacultyModal() {
+  document.getElementById('facultyModalOverlay').classList.remove('open');
+}
+function saveFaculty() {
+  const name = document.getElementById('facultyFormName').value.trim();
+  const email = document.getElementById('facultyFormEmail').value.trim();
+  const dept = document.getElementById('facultyFormDept').value;
+  const classes = parseInt(document.getElementById('facultyFormClasses').value) || 0;
+  const subjects = document.getElementById('facultyFormSubjects').value.trim();
+  const status = document.getElementById('facultyFormStatus').value;
+  if (!name) { showToast('⚠️ Please enter the faculty name'); return; }
+  if (facultyModalMode === 'edit' && facultyModalEditId) {
+    const f = allFaculty.find(x => x.id === facultyModalEditId);
+    if (f) { f.name = name; f.email = email; f.dept = dept; f.classes = classes; f.subjects = subjects; f.status = status; }
+    showToast(`✅ Updated faculty: ${name}`);
+  } else {
+    allFaculty.push({ id: nextFacultyId++, name, email, dept, subjects, classes, avgAtt: 90, status });
+    showToast(`✅ ${name} added successfully!`);
+  }
+  closeFacultyModal();
+  renderFacultyTable();
+}
+function removeFaculty(id) {
+  const f = allFaculty.find(x => x.id === id);
+  if (!f) return;
+  showConfirmModal('Remove Faculty', `Remove ${f.name} from faculty? This cannot be undone.`, () => {
+    allFaculty = allFaculty.filter(x => x.id !== id);
+    renderFacultyTable();
+    showToast(`Removed ${f.name}`);
+  });
+}
+
+// ─── CALENDAR ───
+function renderCalendar() {
+  const grid = document.getElementById('calGrid');
+  if (!grid) return;
+  const types = [null,'present','present','present','present','late','holiday',
+    'present','present','absent','present','present','present','holiday',
+    'present','present','present','late','present','present','holiday',
+    'absent','present','present','present','present','present',null,
+    'present','today',null];
+  grid.innerHTML = '';
+  for (let i=0;i<1;i++) grid.innerHTML += `<div class="cal-day empty"></div>`;
+  for (let d=1;d<=30;d++) {
+    const t = types[d-1];
+    const cls = d===30?'today':(t||'');
+    grid.innerHTML += `<div class="cal-day ${cls}" title="June ${d}">${d}</div>`;
+  }
+}
+
+// ─── QR CODE ───
+function generateNewQR() {
+  const qr = document.getElementById('qrDisplay');
+  if (!qr) return;
+  const pattern = [];
+  for(let i=0;i<169;i++) {
+    if(i<13||i>155||(i%13===0)||(i%13===12)||
+       (i>=26&&i<=30&&Math.floor(i/13)<=3)||(i>=36&&i<=40&&Math.floor(i/13)<=3)||
+       (i>=128&&i<=132&&Math.floor(i/13)>=9)||(i>=138&&i<=142&&Math.floor(i/13)>=9))
+      pattern.push(1);
+    else pattern.push(Math.random()>0.5?1:0);
+  }
+  qr.innerHTML = pattern.map(b=>`<div style="width:100%;aspect-ratio:1;border-radius:1px;background:${b?'#000':'transparent'}"></div>`).join('');
+  showToast('New QR generated!');
+}
+generateNewQR();
+
+// QR Timer
+let qrSeconds = 297;
+setInterval(()=>{
+  const el = document.getElementById('qrTimer');
+  if(el && document.getElementById('page-qrcode').classList.contains('active')) {
+    qrSeconds = Math.max(0,qrSeconds-1);
+    const m=Math.floor(qrSeconds/60),s=qrSeconds%60;
+    el.textContent=`${m}:${s.toString().padStart(2,'0')}`;
+    if(qrSeconds===0){qrSeconds=300;generateNewQR();}
+  }
+},1000);
+
+// QR Feed simulation
+let qrFeedRunning=false, qrCnt=0;
+const qrStudents=['Arjun Sharma','Priya Mehta','Vikram Patel','Anjali Singh','Sneha Roy','Amit Joshi','Kiran Rao','Divya Nair','Suresh K.','Meena P.'];
+function startQRFeed() {
+  if(qrFeedRunning) return;
+  qrFeedRunning = true;
+  setInterval(()=>{
+    if(!document.getElementById('page-qrcode').classList.contains('active')) return;
+    if(qrCnt>=qrStudents.length) return;
+    const feed=document.getElementById('qrFeed');
+    const cnt=document.getElementById('qrCount');
+    if(!feed) return;
+    const s=qrStudents[qrCnt++];
+    feed.innerHTML += `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(0,230,118,0.08);border-radius:8px;border:1px solid rgba(0,230,118,0.15);animation:fadeIn 0.3s ease">
+      <span style="font-size:18px">✅</span>
+      <div><div style="font-size:12px;font-weight:600">${s}</div><div style="font-size:11px;color:var(--text3);font-family:var(--mono)">${new Date().toLocaleTimeString()}</div></div>
+      <span class="badge badge-green" style="margin-left:auto">Verified</span>
+    </div>`;
+    feed.scrollTop=feed.scrollHeight;
+    if(cnt) cnt.textContent=qrCnt;
+  }, 1800);
+}
+
+// ─── BIOMETRIC RECOGNITION (Face + Fingerprint) ───
+// Each "pool" is the set of demo sample sources the scanner can see.
+// Each "db" maps a pool key -> registered student {name, roll, dept, year} or null if not yet registered.
+const facePool = ['🧑','👩','🧔','👨‍🦱','👩‍🦰','🧑‍🦳'];
+let faceDB = {
+  '🧑': {name:'Arjun Sharma', roll:'CS301001', dept:'CS', year:'3rd'},
+  '👩': {name:'Priya Mehta',  roll:'CS302001', dept:'CS', year:'3rd'},
+  '🧔': null, '👨‍🦱': null, '👩‍🦰': null, '🧑‍🦳': null,
+};
+const fingerprintPool = ['Sensor A','Sensor B','Sensor C','Sensor D','Sensor E','Sensor F'];
+let fingerprintDB = {
+  'Sensor A': {name:'Ravi Kumar', roll:'CS303001', dept:'CS', year:'3rd'},
+  'Sensor B': null, 'Sensor C': null, 'Sensor D': null, 'Sensor E': null, 'Sensor F': null,
+};
+
+const biometricEngines = {
+  face: {
+    db: faceDB, pool: facePool,
+    selectId: 'faceSimSelect', statusId: 'faceStatus', logId: 'faceLog',
+    countId: 'faceCount', avgId: 'faceAvgMatch', scanBtnId: 'scanFaceBtn',
+    previewId: 'facePreviewEmoji', registeredIcon: (k)=>k,
+    scanningLabel: '● SCANNING… Analyzing facial features',
+    readyLabel: '● Ready — select a face above and scan',
+    matchLabel: 'match', history: [],
+  },
+  fingerprint: {
+    db: fingerprintDB, pool: fingerprintPool,
+    selectId: 'fingerSimSelect', statusId: 'fingerStatus', logId: 'fingerLog',
+    countId: 'fingerCount', avgId: 'fingerAvgMatch', scanBtnId: 'scanFingerBtn',
+    previewId: null, registeredIcon: ()=> '👆',
+    scanningLabel: '● SCANNING… Reading fingerprint ridges',
+    readyLabel: '● Ready — select a sensor slot above and scan',
+    matchLabel: 'match', history: [],
+  }
+};
+
+function renderSelect(type) {
+  const engine = biometricEngines[type];
+  const sel = document.getElementById(engine.selectId);
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = engine.pool.map(key => {
+    const entry = engine.db[key];
+    const label = entry ? `${key} — ${entry.name} (Registered)` : `${key} — Not registered`;
+    return `<option value="${key}">${label}</option>`;
+  }).join('');
+  if (engine.pool.includes(prev)) sel.value = prev;
+  if (type === 'face') updateFacePreview();
+}
+function updateFacePreview() {
+  const sel = document.getElementById('faceSimSelect');
+  const preview = document.getElementById('facePreviewEmoji');
+  if (sel && preview) preview.textContent = sel.value;
+}
+function resetBiometricStatus(type) {
+  const engine = biometricEngines[type];
+  const statusEl = document.getElementById(engine.statusId);
+  if (statusEl) { statusEl.style.color = 'var(--text3)'; statusEl.className=''; statusEl.textContent = engine.readyLabel; }
+}
+function runBiometricScan(type) {
+  const engine = biometricEngines[type];
+  const status = document.getElementById(engine.statusId);
+  const scanBtn = document.getElementById(engine.scanBtnId);
+  if (!status) return;
+  scanBtn.disabled = true;
+  status.className = 'pulse';
+  status.style.color = '#00D4FF';
+  status.textContent = engine.scanningLabel;
+  const key = document.getElementById(engine.selectId).value;
+  setTimeout(() => {
+    scanBtn.disabled = false;
+    const entry = engine.db[key];
+    if (entry) {
+      if (recognizedRollsToday.has(entry.roll)) {
+        // already scanned earlier — do NOT log again or increase the count
+        status.className = '';
+        status.style.color = '#FFD700';
+        status.textContent = `ℹ️ ${entry.name} already marked present today`;
+        showToast(`${entry.name} was already marked present`);
+        setTimeout(() => resetBiometricStatus(type), 2200);
+        return;
+      }
+      const confidence = (96 + Math.random()*3.5).toFixed(1);
+      recognizedRollsToday.add(entry.roll);
+      status.className = '';
+      status.style.color = '#00E676';
+      status.textContent = `✅ MATCH FOUND — ${entry.name} (${confidence}%)`;
+      logRecognition(type, key, entry, confidence);
+      const student = allStudents.find(s => s.roll === entry.roll);
+      if (student) { student.attStatus = 'present'; loadStudentList(); }
+      showToast(`✅ ${entry.name} marked present via ${type === 'fingerprint' ? 'Fingerprint' : 'Face ID'}`);
+      setTimeout(() => resetBiometricStatus(type), 2200);
+    } else {
+      status.className = '';
+      status.style.color = '#FF6B6B';
+      status.textContent = type === 'fingerprint' ? '❌ No match found — fingerprint not registered' : '❌ No match found — face not registered';
+      pendingBiometric = { type, key };
+      openStudentModal('add');
+    }
+  }, 2000);
+}
+function simulateFaceRecog() { runBiometricScan('face'); }
+function simulateFingerprintScan() { runBiometricScan('fingerprint'); }
+function logRecognition(type, key, entry, confidence) {
+  const engine = biometricEngines[type];
+  const log = document.getElementById(engine.logId);
+  const cnt = document.getElementById(engine.countId);
+  engine.history.push(parseFloat(confidence));
+  const icon = type === 'fingerprint' ? '👆' : key;
+  const sub = type === 'fingerprint' ? key : entry.roll;
+  if (log) log.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding:10px;background:rgba(0,230,118,0.08);border-radius:10px;border:1px solid rgba(0,230,118,0.15)">
+      <span style="font-size:24px">${icon}</span>
+      <div><div style="font-size:13px;font-weight:600">${entry.name}</div><div class="text-xs font-mono" style="color:var(--text3)">${entry.roll} · ${sub} · ${new Date().toLocaleTimeString()} · ${confidence}% match</div></div>
+      <span class="badge badge-green" style="margin-left:auto">✓ Present</span>
+    </div>` + log.innerHTML;
+  if (cnt) cnt.textContent = engine.history.length;
+  const avgEl = document.getElementById(engine.avgId);
+  if (avgEl && engine.history.length) {
+    const avg = engine.history.reduce((a,b)=>a+b,0) / engine.history.length;
+    avgEl.textContent = avg.toFixed(1) + '%';
+  }
+}
+renderSelect('face');
+renderSelect('fingerprint');
+
+// ─── AI CHAT ───
+const aiResponses = {
+  'below 75': `📊 **Students with attendance below 75%:**\n\n⚠️ **Ravi Kumar** (CS-301) — 62% — CRITICAL\n⚠️ **Mohan Das** (ECE-201) — 68% — WARNING  \n⚠️ **Lakshmi R.** (ME-102) — 71% — WARNING\n\nParent notifications have been sent. Recommend counseling sessions for critical cases.`,
+  'predict': `📈 **Attendance Prediction — Next Week:**\n\nBased on historical patterns:\n• Monday: ~87% (typically lower)\n• Tuesday: ~94% (peak day)\n• Wednesday: ~91%\n• Thursday: ~93%\n• Friday: ~89%\n\n⚡ AI confidence: 91.3%\n🔔 Alert: Pre-exam period may boost attendance by +4-6%`,
+  'summary': `📋 **June 2026 — AI Summary Report:**\n\n✅ Overall: **94.2%** (↑1.2% vs May)\n👥 Total students: 1,503\n📉 At-risk: 3 students below 75%\n🏆 Perfect attendance: 12 students\n\n**Key Insight:** Tuesday & Thursday show highest engagement. Recommend rescheduling critical subjects to these days.`,
+  'suspicious': `🔍 **Suspicious Patterns Detected:**\n\n🚨 **Pattern 1:** Student group (5 students) all marked absent same day, 3 consecutive weeks → Possible coordinated bunking\n\n⚠️ **Pattern 2:** Dept B3 attendance drops exactly on days Prof. X teaches → Possible faculty-student issue\n\n🔎 **Pattern 3:** 3 proxy attendance attempts detected via GPS mismatch in QR scans`,
+  'department': `🏢 **Department Risk Analysis:**\n\n🔴 **High Risk:** Mathematics (79.5%) — needs immediate intervention\n🟡 **Moderate:** Physics (85.1%), Mechanical (88.7%)\n🟢 **Excellent:** CS (96.4%), MBA (97.6%)\n\nAI Recommendation: Deploy targeted engagement campaigns in Math & Physics departments.`
+};
+function askAI(msg) {
+  document.getElementById('aiInput').value = msg;
+  sendAiMsg();
+}
+function sendAiMsg() {
+  const inp = document.getElementById('aiInput');
+  const messages = document.getElementById('aiMessages');
+  if (!inp || !messages || !inp.value.trim()) return;
+  const msg = inp.value.trim(); inp.value='';
+  messages.innerHTML += `<div class="ai-msg user"><div class="ai-bubble user">${msg}</div><div class="ai-icon-wrap" style="background:var(--surface2)">👤</div></div>`;
+  messages.innerHTML += `<div class="ai-msg" id="typingIndicator"><div class="ai-icon-wrap">🤖</div><div class="ai-bubble bot"><span class="pulse">● ● ●</span></div></div>`;
+  messages.scrollTop = messages.scrollHeight;
+  setTimeout(()=>{
+    const typing = document.getElementById('typingIndicator');
+    if(typing) typing.remove();
+    let response = `I've analyzed the attendance data for your query: **"${msg}"**\n\nBased on current patterns, I recommend monitoring attendance closely. Would you like me to generate a detailed report or send automated alerts to the concerned faculty? 📊`;
+    const lower = msg.toLowerCase();
+    for(const [key,val] of Object.entries(aiResponses)) {
+      if(lower.includes(key)) { response=val; break; }
+    }
+    messages.innerHTML += `<div class="ai-msg"><div class="ai-icon-wrap">🤖</div><div class="ai-bubble bot" style="white-space:pre-line">${response}</div></div>`;
+    messages.scrollTop = messages.scrollHeight;
+  }, 1200);
+}
+function clearChat() {
+  document.getElementById('aiMessages').innerHTML = `<div class="ai-msg"><div class="ai-icon-wrap">🤖</div><div class="ai-bubble bot">Chat cleared. I'm <strong>AttendX AI</strong> — ready to assist! Ask me anything about attendance. 🎯</div></div>`;
+}
+
+// ─── SEARCH ───
+function handleSearch(val) {
+  const box = document.getElementById('searchResults');
+  if (!val || val.length < 2) { box.style.display='none'; return; }
+  const items = ['Dashboard Overview','Attendance Report','Student: Arjun Sharma','Student: Priya Mehta','Faculty: Dr. Smith','QR Code Attendance','Face Recognition','Analytics Dashboard','Monthly Report — June 2026','AI Assistant'];
+  const filtered = items.filter(i=>i.toLowerCase().includes(val.toLowerCase()));
+  if(!filtered.length) { box.style.display='none'; return; }
+  box.style.display='block';
+  box.innerHTML = filtered.map(i=>`<div style="padding:10px 16px;font-size:13.5px;cursor:pointer;border-bottom:1px solid var(--border);transition:background 0.15s" onmouseenter="this.style.background='var(--surface)'" onmouseleave="this.style.background='none'" onclick="document.getElementById('searchResults').style.display='none';document.getElementById('searchInput').value=''">${i}</div>`).join('');
+}
+document.addEventListener('click', e => {
+  if(!e.target.closest('#searchResults')&&!e.target.closest('.topbar-search')) {
+    const b=document.getElementById('searchResults');
+    if(b) b.style.display='none';
+  }
+});
+
+// ─── FLOAT ALERT AUTO HIDE ───
+setTimeout(()=>{
+  const a=document.getElementById('floatAlert');
+  if(a) a.style.animation='none';
+},8000);
+
+// ─── INIT ───
+setTimeout(renderCalendar, 100);
+setTimeout(renderStudentsTable, 100);
+setTimeout(renderFacultyTable, 100);
+setTimeout(renderRecentStudents, 100);
+setTimeout(() => document.getElementById('loginUsername')?.focus(), 100);
+console.log('%cAttendX AI 🎯', 'color:#6C63FF;font-size:20px;font-weight:800');
+console.log('%cPremium Attendance Management System', 'color:#00D4FF;font-size:14px');
+</script>
+</body>
+</html>
